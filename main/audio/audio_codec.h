@@ -3,6 +3,7 @@
 
 #include <freertos/FreeRTOS.h>
 #include <freertos/event_groups.h>
+#include <sdkconfig.h>
 #include <driver/i2s_std.h>
 #include <esp_idf_version.h>
 
@@ -51,6 +52,12 @@ public:
     inline int input_channels() const { return input_channels_; }
     inline int output_channels() const { return output_channels_; }
     inline int output_volume() const { return output_volume_; }
+    // Maps the volume that the device shows (0-100) to 0-CONFIG_MAX_OUTPUT_VOLUME. Apply it wherever
+    // the volume goes to the hardware, so no caller or saved setting can exceed the limit.
+    static constexpr int LimitVolume(int volume) {
+        volume = volume < 0 ? 0 : (volume > 100 ? 100 : volume);
+        return (volume * CONFIG_MAX_OUTPUT_VOLUME + 99) / 100;
+    }
     inline float input_gain() const { return input_gain_; }
     inline bool input_enabled() const { return input_enabled_; }
     inline bool output_enabled() const { return output_enabled_; }

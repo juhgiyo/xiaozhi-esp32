@@ -1612,6 +1612,13 @@ def _validate_configured_options(options: list[str], option_name: str) -> None:
         )
 
 
+def _ota_url_sdkconfig_option(ota_url: str) -> str:
+    """Return the sdkconfig line for the server address the firmware contacts first."""
+    if not re.fullmatch(r"https?://[A-Za-z0-9.-]+(:[0-9]+)?/[A-Za-z0-9._/-]*", ota_url):
+        raise ValueError(f"--ota-url is not a valid address: {ota_url!r}")
+    return f'CONFIG_OTA_URL="{ota_url}"'
+
+
 def build_board(
     board_type: str,
     config_filename: str = "config.json",
@@ -1622,6 +1629,7 @@ def build_board(
     wake_word: Optional[str] = None,
     wake_word_display_name: Optional[str] = None,
     build_options: Optional[dict[str, object]] = None,
+    ota_url: Optional[str] = None,
     idf_version: tuple[int, int, int] = (6, 0, 0),
 ) -> None:
     """Compile one specified variant of the specified board type.
@@ -1634,6 +1642,7 @@ def build_board(
         language: optional locale such as zh-CN; defaults to en-US when omitted
         wake_word: optional model/alias; otherwise selected from language and board support
         build_options: optional semantic, board-validated option values
+        ota_url: optional server address in place of the Kconfig default
     """
     cfg_path = _BOARDS_DIR / Path(board_type) / config_filename
     if not cfg_path.exists():
@@ -1738,6 +1747,9 @@ def build_board(
             selected_wake_word,
             wake_word_display_name,
         )
+        if ota_url is not None:
+            user_options.append(_ota_url_sdkconfig_option(ota_url))
+
         if display_name_option is not None:
             user_options.append(display_name_option)
             user_options.append(_wake_word_model_id_option(selected_wake_word))
@@ -1930,6 +1942,11 @@ def main(argv: Optional[list[str]] = None) -> None:
         ),
     )
     parser.add_argument(
+        "--ota-url",
+        metavar="URL",
+        help="Server address to build in, instead of the default in Kconfig",
+    )
+    parser.add_argument(
         "--zip",
         action="store_true",
         help="Also recreate releases/v<version>_<name>.zip",
@@ -2104,6 +2121,7 @@ def main(argv: Optional[list[str]] = None) -> None:
             wake_word=args.wake_word,
             wake_word_display_name=args.wake_word_display_name,
             build_options=parsed_build_options,
+            ota_url=args.ota_url,
             idf_version=idf_version,
         )
 

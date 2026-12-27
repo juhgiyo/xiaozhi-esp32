@@ -1158,6 +1158,15 @@ config RECEIVE_CUSTOM_MESSAGE
     help
         Enable custom message reception, allow the device to receive custom messages from the server (preferably through the MQTT protocol)
 
+config MAX_OUTPUT_VOLUME
+    int "Maximum output volume"
+    range 1 100
+    default 100
+    help
+        The loudest the device can get. The device still shows and accepts 0 to 100, where 100
+        means this limit. With an audio chip, 10 steps are 5 dB. Boards with their own audio
+        codec class in main/boards do not apply this limit.
+
 menu "Camera Configuration"
     depends on !IDF_TARGET_ESP32
 

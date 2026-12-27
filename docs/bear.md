@@ -33,7 +33,7 @@ On Linux, first install the [packages that ESP-IDF needs](https://docs.espressif
 
 ### 3. Build
 
-In the folder of this repository, on the branch `bear`, with your own address:
+In the folder of this repository, with your own address:
 
 ```
 ./scripts/bear.sh build http://192.168.1.20:8002/xiaozhi/ota/

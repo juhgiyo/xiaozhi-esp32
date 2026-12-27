@@ -302,6 +302,15 @@ def process_emoji_collection(emoji_collection_dir, assets_dir):
     return emoji_list
 
 
+def read_skin(emoji_collection_dir):
+    """Return the screen colors that belong to an emoji folder (skin.json), if it has any"""
+    path = os.path.join(emoji_collection_dir, "skin.json") if emoji_collection_dir else None
+    if not path or not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
 def process_extra_files(extra_files_dir, assets_dir):
     """Process default_assets_extra_files parameter"""
     if not extra_files_dir:
@@ -333,7 +342,7 @@ def process_extra_files(extra_files_dir, assets_dir):
 
 
 def generate_index_json(assets_dir, srmodels, text_font, emoji_collection, extra_files=None,
-                        multinet_model_info=None, font_bundle_id=None):
+                        multinet_model_info=None, font_bundle_id=None, skin=None):
     """Generate index.json file"""
     index_data = {
         "version": 1
@@ -362,6 +371,9 @@ def generate_index_json(assets_dir, srmodels, text_font, emoji_collection, extra
     
     if emoji_collection:
         index_data["emoji_collection"] = emoji_collection
+    
+    if skin:
+        index_data["skin"] = skin
     
     if extra_files:
         index_data["extra_files"] = extra_files
@@ -858,9 +870,15 @@ def get_emoji_collection_path(default_emoji_collection, noto_fonts_path, project
     Supports:
     - PNG emoji collections from noto-fonts (e.g., noto-color-emoji_32)
     - Otto GIF emoji collection (otto-gif)
+    - An absolute path to a folder of images
     """
     if not default_emoji_collection:
         return None
+    
+    if os.path.isabs(default_emoji_collection):
+        if not os.path.isdir(default_emoji_collection):
+            raise ValueError(f"emoji folder not found: {default_emoji_collection}")
+        return default_emoji_collection
     
     # Special handling for otto-gif collection
     if default_emoji_collection == 'otto-gif':
@@ -921,7 +939,7 @@ def build_assets_integrated(wakenet_model_paths, multinet_model_paths, text_font
         
         # Generate index.json
         generate_index_json(assets_dir, srmodels, text_font, emoji_collection, extra_files,
-                            multinet_model_info, font_bundle_id)
+                            multinet_model_info, font_bundle_id, read_skin(emoji_collection_path))
         
         # Generate config.json for packing
         config_path = generate_config_json(temp_build_dir, assets_dir)

@@ -1,0 +1,54 @@
+name: Publish the web installer
+
+# See docs/bear.md. The page is published only when someone starts this by hand on main.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - web-installer/**
+      - scripts/bear.sh
+      - scripts/bear_site.py
+      - .github/workflows/web-installer.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-installer-${{ github.ref }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:release-v6.1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Build the firmware and the page
+        shell: bash
+        run: ./scripts/bear.sh site
+      - name: Test the page
+        shell: bash
+        run: |
+          source "$IDF_PATH/export.sh"
+          IDF_PYTHON=python npm test --prefix web-installer
+          python -m unittest discover -s scripts/tests -p test_bear_site.py -v
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/bear-site
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

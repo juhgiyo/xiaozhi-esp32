@@ -21,3 +21,7 @@ One PR per task, against the `main` branch. Confirm that a task has landed befor
   - Tasks 1 and 2 are implemented, but nothing has run on the device yet
   - Installation, Wi-Fi setup, wake word, conversation, camera direction, and loudness
   - Smooth faces without stuttering sound, and the yellow next to the printed case
+- [ ] **5. Install the firmware from a web page** (#9). Publishing is blocked by: 4
+  - A page for Chrome and Edge that installs the firmware over USB, writes the address of the server and optionally the Wi-Fi to the settings of the board, and shows its log
+  - The public firmware has a dummy server address. The typed values stay in the browser
+  - A GitHub Action, started by hand, builds the firmware and publishes the page

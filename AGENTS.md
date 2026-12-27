@@ -1,5 +1,16 @@
 # AGENTS.md
 
+## This fork
+
+This fork builds the firmware of a talking toy bear for a child. Read `docs/bear.md` (hardware, server, case, how to build) and `plan.md` (tasks and issues) first.
+
+- `main` is our branch. It started from `78/xiaozhi-esp32` shortly after v2.6.1 (`1fd830a`) and has diverged. Do not sync it with the original. Take single changes from there only for critical bugs.
+- Open pull requests against `main` in `juhgiyo/xiaozhi-esp32`, never in `78/xiaozhi-esp32`. `gh` picks the original repository by default, so pass `-R juhgiyo/xiaozhi-esp32`.
+- One pull request per task in `plan.md`. Confirm that a task has landed before starting the next. Change the plan and its issues together.
+- This repository is public. Never commit the address of the server, keys, or personal details.
+- The device must contact only our own server. The volume limit must hold for every way to change the volume.
+- Do not delete support for other boards.
+
 ## Project
 
 XiaoZhi is an ESP-IDF C/C++ voice-assistant firmware supporting many chips, boards, displays, audio devices, and network transports. A build selects exactly one board implementation.

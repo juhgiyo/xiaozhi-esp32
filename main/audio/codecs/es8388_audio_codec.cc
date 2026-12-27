@@ -137,7 +137,7 @@ void Es8388AudioCodec::CreateDuplexChannels(gpio_num_t mclk, gpio_num_t bclk, gp
 }
 
 void Es8388AudioCodec::SetOutputVolume(int volume) {
-    ESP_ERROR_CHECK(esp_codec_dev_set_out_vol(output_dev_, volume));
+    ESP_ERROR_CHECK(esp_codec_dev_set_out_vol(output_dev_, LimitVolume(volume)));
     AudioCodec::SetOutputVolume(volume);
 }
 
@@ -187,7 +187,7 @@ void Es8388AudioCodec::EnableOutput(bool enable) {
             ESP_ERROR_CHECK(esp_codec_dev_open(output_dev_, &fs));
             output_device_opened_ = true;
         }
-        ESP_ERROR_CHECK(esp_codec_dev_set_out_vol(output_dev_, output_volume_));
+        ESP_ERROR_CHECK(esp_codec_dev_set_out_vol(output_dev_, LimitVolume(output_volume_)));
 
         // Set analog output volume to 0dB, default is -45dB
         uint8_t reg_val = 30; // 0dB

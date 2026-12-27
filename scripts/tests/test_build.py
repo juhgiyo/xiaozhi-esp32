@@ -1053,6 +1053,27 @@ class BuildOptionTests(unittest.TestCase):
                 )
             )
 
+    def test_ota_url_option(self):
+        url = "http://192.168.1.20:8002/xiaozhi/ota/"
+        self.assertEqual(build._ota_url_sdkconfig_option(url), f'CONFIG_OTA_URL="{url}"')
+        for bad in ("", "192.168.1.20/ota/", 'http://a/"\nCONFIG_X=y', "ftp://a/", "http://a b/"):
+            with self.assertRaises(ValueError):
+                build._ota_url_sdkconfig_option(bad)
+
+    def test_bear_variant_turns_camera_and_limits_volume(self):
+        path = build._BOARDS_DIR / "waveshare/esp32-s3-cam/config.json"
+        builds = {b["name"]: b for b in json.loads(path.read_text())["builds"]}
+        normal, bear = builds["esp32-s3-cam-1.83"], builds["esp32-s3-cam-1.83-bear"]
+        for key, value in normal["build_options"].items():
+            self.assertEqual(bear["build_options"][key], not value)
+        self.assertIn("CONFIG_MAX_OUTPUT_VOLUME=60", bear["sdkconfig_append"])
+
+    def test_every_shared_codec_limits_the_volume(self):
+        for path in (build._BOARDS_DIR.parent / "audio/codecs").glob("*.cc"):
+            for line in path.read_text().splitlines():
+                if "esp_codec_dev_set_out_vol(" in line:
+                    self.assertIn("LimitVolume(", line, path.name)
+
     def test_wake_word_display_option_escapes_kconfig_strings(self):
         self.assertEqual(
             build._kconfig_string_option(
@@ -1972,6 +1993,7 @@ class CliTests(unittest.TestCase):
             wake_word=None,
             wake_word_display_name=None,
             build_options=None,
+            ota_url=None,
             idf_version=(6, 0, 2),
         )
 

@@ -1,14 +1,17 @@
-"""Draw the animated faces of the bear, one looping GIF per emotion. Needs Pillow.
+"""Draw the animated faces of the bear, one looping GIF per emotion, and write the matching
+colors of the status line and caption to skin.json. Needs Pillow.
 
-Usage: python scripts/draw_bear_faces.py <output folder>
+The build uses the files in the repository, so run this only after a change to the faces:
+    python3 scripts/draw_bear_faces.py [output folder]
 """
-import math, sys
+import json, math, sys
 from pathlib import Path
 from PIL import Image, ImageColor, ImageDraw
 
 W, H, S, MS = 240, 220, 4, 80          # size, supersampling, frame time
 BG, INK, CHEEK, WHITE = "#fec600", "#3a2414", "#f77f55", "#ffffff"   # BG: the body of the bear
 CORAL, BLUE, RED, GOLD = "#e0604c", "#5ab4e6", "#e23d4e", "#fec600"
+OUT = Path(__file__).resolve().parents[1]/"main/boards/waveshare/esp32-s3-cam/bear-faces"
 EX, EY = 63, 64                        # eye offset from centre, eye height
 
 class Face:
@@ -110,7 +113,7 @@ def surprised(f, t):
     p = .5+.5*wave(t, 1/1.2); f.base(); f.eyes(size=1.06+.06*p, open=blink(t, 2)); f.brow(0, -6-3*p)
     f.oval(120, 167, 34+10*chat(t), 38+20*chat(t), INK)
 def shocked(f, t):
-    x = 2.5*wave(t, 1/.16+.0); f.base()
+    x = 2.5*wave(t, 1/.32); f.base()
     for m in (-1, 1):
         f.oval(120+m*EX, EY, 78, 86, INK); f.oval(120+m*EX, EY, 64, 72, WHITE); f.oval(120+m*EX+x, EY, 22, 26, INK)
     f.oval(120, 172, 54, 60, INK); f.oval(120, 187, 34, 24, CORAL)
@@ -175,6 +178,8 @@ NAMES = "neutral happy laughing funny sad angry crying loving embarrassed surpri
 
 def main(out):
     out = Path(out); out.mkdir(parents=True, exist_ok=True)
+    colors = dict(text_color=INK, background_color=BG)   # same in both themes
+    (out/"skin.json").write_text(json.dumps(dict(light=colors, dark=colors), indent=4)+"\n")
     for n in NAMES:
         frames = []
         for i in range(round(LEN.get(n, 2.4)*1000/MS)):
@@ -190,4 +195,4 @@ def main(out):
         q = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
         q[0].save(out/f"{n}.gif", save_all=True, append_images=q[1:], duration=MS, loop=0, disposal=1, optimize=False)
 
-if __name__ == "__main__": main(sys.argv[1])
+if __name__ == "__main__": main(sys.argv[1] if len(sys.argv) > 1 else OUT)

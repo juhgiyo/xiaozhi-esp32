@@ -16,6 +16,6 @@ One PR per task, against the `bear` branch. Confirm that a task has landed befor
 - [ ] **2. Animated bear faces on the screen** (#2). Blocked by: 1
   - One looping animation for each of the 21 emotions that the server sends, in the style of the bear case: a background that matches the sunflower yellow filament, dark brown eyes and nose, coral cheeks. Adjust the yellow on the real screen, next to the printed case
   - The build adds the faces and the matching colors of the status line and caption
-  - Started: the script that draws the faces is on the branch `feat/bear-faces`
+  - Remaining: test on the device, with task 1
 - [ ] **3. Future: tap-to-talk on the touch screen** (#3). Blocked by: 1
   - A tap starts listening, or stops the bear while it talks. Reuse the CST816 touch driver of the sister board `esp32-s3-touch-lcd-1.83`

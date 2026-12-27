@@ -1167,6 +1167,14 @@ config MAX_OUTPUT_VOLUME
         means this limit. With an audio chip, 10 steps are 5 dB. Boards with their own audio
         codec class in main/boards do not apply this limit.
 
+config USE_BEAR_FACES
+    bool "Show the animated bear faces"
+    default n
+    depends on BOARD_TYPE_WAVESHARE_ESP32_S3_CAM_XXXX
+    help
+        Packs the faces and screen colors of the bear in place of the standard emoji. They are
+        240x220 pixels, for the 240x284 screen.
+
 menu "Camera Configuration"
     depends on !IDF_TARGET_ESP32
 

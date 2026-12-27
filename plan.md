@@ -2,7 +2,7 @@
 
 Background: [docs/bear.md](docs/bear.md). The server has its own repository and plan: [juhgiyo/xiaozhi-esp32-server](https://github.com/juhgiyo/xiaozhi-esp32-server).
 
-One PR per task, against the `bear` branch. Confirm that a task has landed before starting the next.
+One PR per task, against the `main` branch. Confirm that a task has landed before starting the next.
 
 ## Tasks
 

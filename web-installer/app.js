@@ -3,7 +3,8 @@ import { createNvs } from "./nvs.js";
 import { readSettings } from "./settings.js";
 
 const $ = (id) => document.getElementById(id);
-const face = (name) => { $("face").src = `faces/${name}.gif`; };
+const chosenCase = () => document.querySelector("[name=case]:checked").value;
+const face = (name) => { $("face").src = `faces/${chosenCase()}/${name}.gif`; };
 const LOG_LIMIT = 100000;
 let monitorPort = null;
 let monitorReader = null;
@@ -38,6 +39,12 @@ function updateMode() {
   $("start").textContent = isUpdate() ? "Connect and update" : "Connect and install";
 }
 
+function updateCase() {
+  document.documentElement.dataset.case = chosenCase();
+  $("title").textContent = `Install the ${chosenCase()}`;
+  face("neutral");
+}
+
 async function sha256(data) {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
   return Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
@@ -67,9 +74,9 @@ async function flash(port, firmware, settings) {
     });
     await loader.main();
     // Before anything is changed
-    if (loader.chip.CHIP_NAME !== firmware.chip) throw new Error(`This is a different board (${loader.chip.CHIP_NAME}). The bear needs an ${firmware.chip}`);
+    if (loader.chip.CHIP_NAME !== firmware.chip) throw new Error(`This is a different board (${loader.chip.CHIP_NAME}). The toy needs an ${firmware.chip}`);
     const flashSize = await loader.detectFlashSize();
-    if (flashSize !== firmware.flashSize) throw new Error(`This is a different board, with ${flashSize ?? "unknown"} flash memory. The bear needs ${firmware.flashSize}`);
+    if (flashSize !== firmware.flashSize) throw new Error(`This is a different board, with ${flashSize ?? "unknown"} flash memory. The toy needs ${firmware.flashSize}`);
 
     if (settings) {
       show("Erasing the board. This can take a minute", { percent: null });
@@ -147,6 +154,7 @@ async function start(event) {
   event.preventDefault();
   if (busy) return;
   const update = isUpdate();
+  const animal = chosenCase();
   let settings = null;
   try {
     if (!update) settings = readSettings({ server: $("server").value, ssid: $("ssid").value, password: $("password").value });
@@ -159,11 +167,11 @@ async function start(event) {
     const port = await navigator.serial.requestPort();
     await closeMonitor();
     face("thinking");
-    await flash(port, await firmwareInfo, settings);
+    await flash(port, (await firmwareInfo).cases[animal], settings);
     face("happy");
-    show(update ? "Updated. The bear restarts now."
-      : settings.ssid ? "Installed. The bear restarts and joins your Wi-Fi. The first time, it shows a 6-digit code for the console of your server."
-        : "Installed. The bear restarts and opens a Wi-Fi network whose name starts with Xiaozhi. Join it with your phone to set up the Wi-Fi.");
+    show(update ? `Updated. The ${animal} restarts now.`
+      : settings.ssid ? `Installed. The ${animal} restarts and joins your Wi-Fi. The first time, it shows a 6-digit code for the console of your server.`
+        : `Installed. The ${animal} restarts and opens a Wi-Fi network whose name starts with Xiaozhi. Join it with your phone to set up the Wi-Fi.`);
     $("password").value = "";
     await openMonitor(port).catch(() => log("\nThe log is not available. Press RESET on the board and open it again.\n"));
   } catch (error) {
@@ -201,6 +209,8 @@ if ("serial" in navigator) {
   $("form").addEventListener("submit", start);
   $("monitor").addEventListener("click", toggleMonitor);
   for (const input of document.querySelectorAll("[name=mode]")) input.addEventListener("change", updateMode);
+  for (const input of document.querySelectorAll("[name=case]")) input.addEventListener("change", updateCase);
+  updateCase(); // the browser may have kept an earlier choice
   updateMode();
   window.addEventListener("beforeunload", (event) => { if (busy) event.preventDefault(); });
 } else {

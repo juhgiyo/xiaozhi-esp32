@@ -1,22 +1,23 @@
-"""Draw the animated faces of the bear, one looping GIF per emotion, and write the matching
-colors of the status line and caption to skin.json. Needs Pillow.
+"""Draw the animated faces of the bear and the cat, one looping GIF per emotion, and write the
+matching colors of the status line and caption to skin.json. Needs Pillow.
 
 The build uses the files in the repository, so run this only after a change to the faces:
-    python3 scripts/draw_bear_faces.py [output folder]
+    python3 scripts/draw_faces.py [output folder]
 """
 import json, math, sys
 from pathlib import Path
 from PIL import Image, ImageColor, ImageDraw
 
 W, H, S, MS = 240, 220, 4, 80          # size, supersampling, frame time
-BG, INK, CHEEK, WHITE = "#fec600", "#3a2414", "#f77f55", "#ffffff"   # BG: the body of the bear
-CORAL, BLUE, RED, GOLD = "#e0604c", "#5ab4e6", "#e23d4e", "#fec600"
-OUT = Path(__file__).resolve().parents[1]/"main/boards/waveshare/esp32-s3-cam/bear-faces"
+INK, CHEEK, WHITE = "#3a2414", "#f77f55", "#ffffff"
+CORAL, BLUE, RED = "#e0604c", "#5ab4e6", "#e23d4e"
+OUT = Path(__file__).resolve().parents[1]/"main/boards/waveshare/esp32-s3-cam"
 EX, EY = 63, 64                        # eye offset from centre, eye height
 
-class Face:
+class Bear:
+    BG = "#fec600"                     # the body of the case
     def __init__(s):
-        s.im = Image.new("RGB", (W*S, H*S), BG); s.d = ImageDraw.Draw(s.im)
+        s.im = Image.new("RGB", (W*S, H*S), s.BG); s.d = ImageDraw.Draw(s.im)
     def oval(s, x, y, w, h, c):
         s.d.ellipse([(x-w/2)*S, (y-h/2)*S, (x+w/2)*S, (y+h/2)*S], fill=c)
     def line(s, pts, w=9, c=INK):
@@ -27,8 +28,10 @@ class Face:
     def arc(s, x, y, w, h, thick=11, c=INK):      # h>0 smile, h<0 arch
         s.line([(x+w/2*math.cos(a), y+h*math.sin(a))
                 for a in [math.pi*i/60 for i in range(61)]], thick, c)
-    def base(s, dy=0, cheeks=1.0):
+    def sides(s, dy, cheeks):
         for k in (-1, 1): s.oval(120+k*90, 130+dy, 48*cheeks, 28*cheeks, CHEEK)
+    def base(s, dy=0, cheeks=1.0):
+        s.sides(dy, cheeks)
         s.oval(120, 112+dy, 48, 32, INK); s.oval(111, 106+dy, 13, 7, "#8a6248")
     def eye(s, x, y=EY, open=1.0, size=1.0, lx=0, ly=0):
         w, h = 58*size, 72*size*open
@@ -57,15 +60,22 @@ class Face:
         s.d = ImageDraw.Draw(s.im)
     def brow(s, tilt, dy=0, ks=(-1, 1)):           # tilt>0 angry, <0 worried
         for m in ks: s.line([(120+m*88, 19-tilt+dy), (120+m*40, 19+tilt+dy)], 9)
-    def heart(s, x, y, r, c=RED):
+    def heart(s, x, y, r):
         s.poly([(x+r*16*math.sin(a)**3/16, y-r*(13*math.cos(a)-5*math.cos(2*a)-2*math.cos(3*a)-math.cos(4*a))/16)
-                for a in [2*math.pi*i/60 for i in range(60)]], c)
+                for a in [2*math.pi*i/60 for i in range(60)]], RED)
     def smirk(s, x0, y0, x1, y1, x2, y2):
         q = [i/40 for i in range(41)]
         s.line([((1-u)**2*x0+2*u*(1-u)*x1+u*u*x2, (1-u)**2*y0+2*u*(1-u)*y1+u*u*y2) for u in q], 9)
     def drop(s, x, y, r):
         s.oval(x, y, 2*r, 2*r, BLUE); s.poly([(x-r*.92, y-r*.4), (x, y-2.1*r), (x+r*.92, y-r*.4)], BLUE)
     def done(s): return s.im.resize((W, H), Image.LANCZOS)
+
+class Cat(Bear):                       # the face of the bear, with whiskers in place of the cheeks
+    BG, WHISKER = "#ff9016", "#b5611a"
+    def sides(s, dy, cheeks):
+        # The outer ends stay in line with the grooves in the case, which go on from there
+        for k in (-1, 1):
+            for y0, y1 in ((120, 114), (139, 145)): s.line([(120+k*80, y0+dy), (120+k*124, y1)], 4, s.WHISKER)
 
 def wave(t, f): return math.sin(2*math.pi*f*t)
 def chat(t):                                       # talking: whole cycles in 2.4 s
@@ -176,23 +186,25 @@ def confused(f, t):
 LEN = dict(neutral=4.8, sleepy=4.8)
 NAMES = "neutral happy laughing funny sad angry crying loving embarrassed surprised shocked thinking winking cool relaxed delicious kissy confident sleepy silly confused".split()
 
-def main(out):
-    out = Path(out); out.mkdir(parents=True, exist_ok=True)
-    colors = dict(text_color=INK, background_color=BG)   # same in both themes
+def draw(animal, out):
+    out.mkdir(parents=True, exist_ok=True)
+    colors = dict(text_color=INK, background_color=animal.BG)   # same in both themes
     (out/"skin.json").write_text(json.dumps(dict(light=colors, dark=colors), indent=4)+"\n")
     for n in NAMES:
         frames = []
         for i in range(round(LEN.get(n, 2.4)*1000/MS)):
-            f = Face(); globals()[n](f, i*MS/1000); frames.append(f.done())
+            f = animal(); globals()[n](f, i*MS/1000); frames.append(f.done())
         # one palette for the whole animation, so flat areas never flicker
         strip = Image.new("RGB", (W, H*len(frames)))
         for i, f in enumerate(frames): strip.paste(f, (0, i*H))
         pal = strip.quantize(48, method=Image.Quantize.MEDIANCUT)
-        c = pal.getpalette()[:48*3]; bg = ImageColor.getrgb(BG)
+        c = pal.getpalette()[:48*3]; bg = ImageColor.getrgb(animal.BG)
         for k in range(48):                             # exactly the background color
             if max(abs(c[k*3+m]-bg[m]) for m in range(3)) < 7: c[k*3:k*3+3] = bg
         pal.putpalette(c)
         q = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
         q[0].save(out/f"{n}.gif", save_all=True, append_images=q[1:], duration=MS, loop=0, disposal=1, optimize=False)
 
-if __name__ == "__main__": main(sys.argv[1] if len(sys.argv) > 1 else OUT)
+if __name__ == "__main__":
+    folder = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT
+    for animal in (Bear, Cat): draw(animal, folder/f"{animal.__name__.lower()}-faces")

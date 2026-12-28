@@ -18,10 +18,14 @@ One PR per task, against the `main` branch. Confirm that a task has landed befor
 - [ ] **3. Future: tap-to-talk on the touch screen** (#3). Blocked by: 4
   - A tap starts listening, or stops the bear while it talks. Reuse the CST816 touch driver of the sister board `esp32-s3-touch-lcd-1.83`
 - [ ] **4. Test the firmware on the device** (#7)
-  - Tasks 1 and 2 are implemented, but nothing has run on the device yet
+  - Tasks 1, 2, and 6 are implemented, but nothing has run on the device yet
   - Installation, Wi-Fi setup, wake word, conversation, camera direction, and loudness
-  - Smooth faces without stuttering sound, and the yellow next to the printed case
+  - Smooth faces without stuttering sound, and the colors next to the printed cases
+  - For the cat also: the whiskers next to the grooves in the case, and the loudness in its own case
 - [ ] **5. Install the firmware from a web page** (#9). Publishing is blocked by: 4
   - A page for Chrome and Edge that installs the firmware over USB, writes the address of the server and optionally the Wi-Fi to the settings of the board, and shows its log
   - The public firmware has a dummy server address. The typed values stay in the browser
   - A GitHub Action, started by hand, builds the firmware and publishes the page
+- [x] **6. Support the cat case** (#11)
+  - A second case for the same hardware: a pumpkin orange cat. It has the 21 faces of the bear on the color of the cat, with soft whiskers in place of the cheeks, in line with the grooves in the case
+  - `bear.sh build <address> cat` builds it, and the web installer asks for the case

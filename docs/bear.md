@@ -141,7 +141,7 @@ The camera hangs upside down in the case, so the firmware turns its picture by 1
 ### Faces
 
 - `scripts/draw_faces.py` draws the faces and writes the matching screen colors. The results are in `bear-faces` and `cat-faces` in the board folder, and `CONFIG_USE_BEAR_FACES` or `CONFIG_USE_CAT_FACES` of the variant adds them to the build
-- The case of the cat has two whisker grooves on each side of the screen. The outer ends of the whiskers on the screen stay in line with them
+- The cat has the face of the bear, with whiskers. Its case has two whisker grooves on each side of the screen. The outer ends of the whiskers on the screen stay in line with them
 - The server sends one of 21 emotions with a reply: neutral, happy, laughing, funny, sad, angry, crying, loving, embarrassed, surprised, shocked, thinking, winking, cool, relaxed, delicious, kissy, confident, sleepy, silly, confused
 - The firmware itself shows `neutral` while idle, connecting, and listening, and `sleepy` in power save. So the other faces show mostly while the bear talks
 - `LcdDisplay::SetEmotion` looks the name up in `emoji_collection` of the assets and plays GIFs in a loop, centered on the screen. The faces are 240×220 pixels, to fit between the status line and the caption

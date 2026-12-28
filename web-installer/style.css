@@ -1,0 +1,28 @@
+:root { --yellow: #fec600; --brown: #3a2414; --coral: #e0604c; --paper: #fffaf0; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--yellow); color: var(--brown); font: 17px/1.5 system-ui, sans-serif; }
+main { max-width: 34rem; margin: 0 auto; padding: 1rem 1rem 3rem; }
+header { text-align: center; margin-bottom: 1.25rem; }
+header img { display: block; margin: 0 auto; }
+h1 { margin: 0; font-size: 2rem; line-height: 1.2; }
+header p { margin: .25rem 0; }
+form, #status, #details, .notice { background: var(--paper); border-radius: 1rem; padding: 1.25rem; margin: 0 0 1rem; }
+fieldset { border: 0; margin: 0 0 1rem; padding: 0; min-width: 0; }
+legend { font-weight: 700; padding: 0; margin-bottom: .5rem; }
+#mode label { display: flex; gap: .6rem; align-items: flex-start; padding: .35rem 0; }
+#mode input { margin-top: .35rem; accent-color: var(--brown); }
+#settings > label { display: block; margin-top: .75rem; }
+#settings input { width: 100%; font: inherit; color: inherit; padding: .55rem .7rem; border: 2px solid var(--brown); border-radius: .5rem; background: #fff; }
+.quiet { font-size: .875rem; margin: .35rem 0 0; }
+a { color: inherit; }
+button { font: inherit; font-weight: 700; border: 2px solid var(--brown); border-radius: .6rem; padding: .6rem 1rem; cursor: pointer; background: transparent; color: inherit; }
+#start { width: 100%; background: var(--brown); color: #fff; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
+#message { margin: 0; font-weight: 600; }
+.error { border: 3px solid var(--coral); }
+progress { width: 100%; height: 1rem; margin-top: .75rem; accent-color: var(--coral); }
+summary { cursor: pointer; font-weight: 700; }
+#monitor { margin-top: .75rem; }
+pre { max-height: 20rem; overflow: auto; margin: .75rem 0 0; padding: .75rem; border-radius: .5rem; background: var(--brown); color: #fff; font-size: .75rem; white-space: pre-wrap; overflow-wrap: anywhere; }

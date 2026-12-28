@@ -1,0 +1,11 @@
+{
+  "name": "bear-web-installer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "esptool-js": "0.8.0"
+  }
+}

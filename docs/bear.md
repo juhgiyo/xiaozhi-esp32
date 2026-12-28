@@ -60,6 +60,31 @@ This replaces everything on the board, including its Wi-Fi settings. If the boar
 
 So that the server answers the wake word with a quick greeting, add `;Hey Buddy` to `wakeup_words` in `Params Management`, and restart the server.
 
+## Install from a web page
+
+The folder `web-installer` is a page that installs the firmware over USB, without ESP-IDF. It needs Chrome or Edge on a computer.
+
+You type the address of your server, and optionally your Wi-Fi, into the page. It writes them only to the settings of the board. The public firmware itself has a dummy address, so it contacts no server until the board has yours.
+
+- **Install** erases everything on the board. **Update** replaces the firmware and keeps the settings.
+- **Log** shows what the board reports. This helps to find problems.
+
+### Try it on your computer
+
+You need ESP-IDF, as above, and [Node.js](https://nodejs.org):
+
+```
+./scripts/bear.sh site
+python3 -m http.server -b 127.0.0.1 -d build/bear-site 8080
+```
+
+Open `http://localhost:8080`. Afterwards, `bear.sh install` needs a new build with your own address.
+
+### Publish it
+
+1. Once: in the settings of the repository on GitHub, open `Pages` and choose `GitHub Actions` as the source.
+2. In the tab `Actions`, start `Publish the web installer` on the branch `main`. It builds the firmware and publishes the page. Nothing is published without this step.
+
 ## Set the maximum volume
 
 `CONFIG_MAX_OUTPUT_VOLUME` limits how loud the bear can get, also by voice. The device still shows and accepts 0 to 100, where 100 means the limit. It is 60, which is 20 dB below the full volume of the board.

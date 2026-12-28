@@ -27,5 +27,5 @@ One PR per task, against the `main` branch. Confirm that a task has landed befor
   - The public firmware has a dummy server address. The typed values stay in the browser
   - A GitHub Action, started by hand, builds the firmware and publishes the page
 - [x] **6. Support the cat case** (#11)
-  - A second case for the same hardware: a pumpkin orange cat. It has the 21 faces of the bear on the color of the cat, with soft whiskers in line with the grooves in the case
+  - A second case for the same hardware: a pumpkin orange cat. It has the 21 faces of the bear on the color of the cat, with soft whiskers in place of the cheeks, in line with the grooves in the case
   - `bear.sh build <address> cat` builds it, and the web installer asks for the case

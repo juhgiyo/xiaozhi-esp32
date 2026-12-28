@@ -28,8 +28,10 @@ class Bear:
     def arc(s, x, y, w, h, thick=11, c=INK):      # h>0 smile, h<0 arch
         s.line([(x+w/2*math.cos(a), y+h*math.sin(a))
                 for a in [math.pi*i/60 for i in range(61)]], thick, c)
-    def base(s, dy=0, cheeks=1.0):
+    def sides(s, dy, cheeks):
         for k in (-1, 1): s.oval(120+k*90, 130+dy, 48*cheeks, 28*cheeks, CHEEK)
+    def base(s, dy=0, cheeks=1.0):
+        s.sides(dy, cheeks)
         s.oval(120, 112+dy, 48, 32, INK); s.oval(111, 106+dy, 13, 7, "#8a6248")
     def eye(s, x, y=EY, open=1.0, size=1.0, lx=0, ly=0):
         w, h = 58*size, 72*size*open
@@ -68,10 +70,9 @@ class Bear:
         s.oval(x, y, 2*r, 2*r, BLUE); s.poly([(x-r*.92, y-r*.4), (x, y-2.1*r), (x+r*.92, y-r*.4)], BLUE)
     def done(s): return s.im.resize((W, H), Image.LANCZOS)
 
-class Cat(Bear):                       # the face of the bear, with whiskers
+class Cat(Bear):                       # the face of the bear, with whiskers in place of the cheeks
     BG, WHISKER = "#ff9016", "#b5611a"
-    def base(s, dy=0, cheeks=1.0):
-        super().base(dy, cheeks)
+    def sides(s, dy, cheeks):
         # The outer ends stay in line with the grooves in the case, which go on from there
         for k in (-1, 1):
             for y0, y1 in ((120, 114), (139, 145)): s.line([(120+k*80, y0+dy), (120+k*124, y1)], 4, s.WHISKER)

@@ -1,7 +1,8 @@
-:root { --yellow: #fec600; --brown: #3a2414; --coral: #e0604c; --paper: #fffaf0; }
+:root { --case: #fec600; --brown: #3a2414; --coral: #e0604c; --paper: #fffaf0; }
+:root[data-case=cat] { --case: #ff9016; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; background: var(--yellow); color: var(--brown); font: 17px/1.5 system-ui, sans-serif; }
+body { margin: 0; background: var(--case); color: var(--brown); font: 17px/1.5 system-ui, sans-serif; }
 main { max-width: 34rem; margin: 0 auto; padding: 1rem 1rem 3rem; }
 header { text-align: center; margin-bottom: 1.25rem; }
 header img { display: block; margin: 0 auto; }
@@ -10,6 +11,11 @@ header p { margin: .25rem 0; }
 form, #status, #details, .notice { background: var(--paper); border-radius: 1rem; padding: 1.25rem; margin: 0 0 1rem; }
 fieldset { border: 0; margin: 0 0 1rem; padding: 0; min-width: 0; }
 legend { font-weight: 700; padding: 0; margin-bottom: .5rem; }
+#case { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+#case label { display: flex; flex-direction: column; align-items: center; padding: .5rem; border: 3px solid transparent; border-radius: .75rem; background: #fec600; cursor: pointer; }
+#case label:last-of-type { background: #ff9016; }
+#case label:has(:checked) { border-color: var(--brown); }
+#case input { align-self: flex-start; accent-color: var(--brown); }
 #mode label { display: flex; gap: .6rem; align-items: flex-start; padding: .35rem 0; }
 #mode input { margin-top: .35rem; accent-color: var(--brown); }
 #settings > label { display: block; margin-top: .75rem; }

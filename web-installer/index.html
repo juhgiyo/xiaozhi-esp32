@@ -6,16 +6,16 @@
   <!-- Nothing can be loaded from or sent to another site -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
   <meta name="referrer" content="no-referrer">
-  <title>Install the bear</title>
-  <link rel="icon" href="faces/neutral.gif">
+  <title>Install the talking toy</title>
+  <link rel="icon" href="faces/bear/neutral.gif">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
   <main>
     <header>
-      <img id="face" src="faces/neutral.gif" width="240" height="220" alt="">
-      <h1>Install the bear</h1>
+      <img id="face" src="faces/bear/neutral.gif" width="240" height="220" alt="">
+      <h1 id="title">Install the bear</h1>
       <p>Put the firmware on the board over USB.</p>
       <p id="version" class="quiet"></p>
     </header>
@@ -23,17 +23,23 @@
     <p id="unsupported" class="notice" hidden>This browser cannot use USB devices. Open this page in Chrome or Edge on a computer.</p>
 
     <form id="form">
+      <fieldset id="case">
+        <legend>Which case do you have?</legend>
+        <label><input type="radio" name="case" value="bear" checked> <img src="faces/bear/neutral.gif" width="96" height="88" alt=""> <b>Bear</b></label>
+        <label><input type="radio" name="case" value="cat"> <img src="faces/cat/neutral.gif" width="96" height="88" alt=""> <b>Cat</b></label>
+      </fieldset>
+
       <fieldset id="mode">
         <legend>What do you want to do?</legend>
         <label><input type="radio" name="mode" value="install" checked> <span><b>Install</b><br>Erases everything on the board</span></label>
-        <label><input type="radio" name="mode" value="update"> <span><b>Update</b><br>Keeps the server address and Wi-Fi of the bear</span></label>
+        <label><input type="radio" name="mode" value="update"> <span><b>Update</b><br>Keeps the server address and Wi-Fi of the toy</span></label>
       </fieldset>
 
       <fieldset id="settings">
-        <legend>Settings of the bear</legend>
+        <legend>Settings of the toy</legend>
         <label for="server">Address of your server</label>
         <input id="server" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="http://192.168.1.20:8002/xiaozhi/ota/" aria-describedby="server-help">
-        <p id="server-help" class="quiet">The bear needs your own server. The <a href="https://github.com/juhgiyo/xiaozhi-esp32/blob/main/docs/bear.md#1-find-the-ota-address-of-your-server">guide</a> shows where to find its address.</p>
+        <p id="server-help" class="quiet">The toy needs your own server. The <a href="https://github.com/juhgiyo/xiaozhi-esp32/blob/main/docs/bear.md#1-find-the-ota-address-of-your-server">guide</a> shows where to find its address.</p>
         <label for="ssid">Wi-Fi name (optional, 2.4 GHz)</label>
         <input id="ssid" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
         <label for="password">Wi-Fi password</label>

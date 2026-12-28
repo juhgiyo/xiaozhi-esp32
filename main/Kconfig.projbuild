@@ -1175,6 +1175,13 @@ config USE_BEAR_FACES
         Packs the faces and screen colors of the bear in place of the standard emoji. They are
         240x220 pixels, for the 240x284 screen.
 
+config USE_CAT_FACES
+    bool "Show the animated cat faces"
+    default n
+    depends on BOARD_TYPE_WAVESHARE_ESP32_S3_CAM_XXXX && !USE_BEAR_FACES
+    help
+        Like the bear faces, but for the orange cat.
+
 menu "Camera Configuration"
     depends on !IDF_TARGET_ESP32
 

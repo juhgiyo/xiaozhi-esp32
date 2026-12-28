@@ -1,6 +1,6 @@
-# The bear
+# The bear and the cat
 
-This fork builds the firmware for a small 3D-printed talking bear. It contacts only your own [xiaozhi-esp32-server](https://github.com/juhgiyo/xiaozhi-esp32-server). The original firmware contacts `api.tenclass.net`, a server of the company behind Xiaozhi, until you change its address.
+This fork builds the firmware for a small 3D-printed talking toy. There are two cases for the same hardware: a yellow bear and an orange cat. The firmware of the two differs only in the faces and colors of the screen. This guide says "bear" for both. The firmware contacts only your own [xiaozhi-esp32-server](https://github.com/juhgiyo/xiaozhi-esp32-server). The original firmware contacts `api.tenclass.net`, a server of the company behind Xiaozhi, until you change its address.
 
 ## Build and install
 
@@ -39,6 +39,12 @@ In the folder of this repository, with your own address:
 ./scripts/bear.sh build http://192.168.1.20:8002/xiaozhi/ota/
 ```
 
+For the cat, add `cat`:
+
+```
+./scripts/bear.sh build http://192.168.1.20:8002/xiaozhi/ota/ cat
+```
+
 At the end, the script checks that the firmware contains your address and not `api.tenclass.net`.
 
 ### 4. Install
@@ -66,6 +72,7 @@ The folder `web-installer` is a page that installs the firmware over USB, withou
 
 You type the address of your server, and optionally your Wi-Fi, into the page. It writes them only to the settings of the board. The public firmware itself has a dummy address, so it contacts no server until the board has yours.
 
+- First choose the case, bear or cat. The page then installs the firmware with the matching faces. To change the case later, choose the other one and **Update**.
 - **Install** erases everything on the board. **Update** replaces the firmware and keeps the settings.
 - **Log** shows what the board reports. This helps to find problems.
 
@@ -93,17 +100,17 @@ How loud that is depends on the speaker and the case, so measure it once:
 
 1. Ask the bear to set the volume to 100 and to tell a long story.
 2. Hold a sound level meter, or a phone with a sound meter app, 50 cm away. Phone apps are less accurate.
-3. If it shows more than about 65 dB(A), lower the number for `esp32-s3-cam-1.83-bear` in `main/boards/waveshare/esp32-s3-cam/config.json`, then build and install again. If the bear is too quiet, raise it. 10 steps change the sound by 5 dB.
+3. If it shows more than about 65 dB(A), lower the number for `esp32-s3-cam-1.83-bear` or `esp32-s3-cam-1.83-cat` in `main/boards/waveshare/esp32-s3-cam/config.json`, then build and install again. If the bear is too quiet, raise it. 10 steps change the sound by 5 dB.
 
-## Change the faces or the yellow
+## Change the faces or the color
 
-The yellow of the screen should match the printed case. Compare them side by side, with the lights on. To change it, set `BG` in `scripts/draw_bear_faces.py`, and draw the faces again. This needs [Pillow](https://pypi.org/project/pillow/) (`python3 -m pip install pillow`):
+The color of the screen should match the printed case. Compare them side by side, with the lights on. To change it, set `BG` of `Bear` or `Cat` in `scripts/draw_faces.py`, and draw the faces again. This needs [Pillow](https://pypi.org/project/pillow/) (`python3 -m pip install pillow`):
 
 ```
-python3 scripts/draw_bear_faces.py
+python3 scripts/draw_faces.py
 ```
 
-Then build and install again. The status line and caption use the same yellow.
+Then build and install again. The status line and caption use the same color.
 
 ## Check the camera
 
@@ -121,22 +128,24 @@ The camera hangs upside down in the case, so the firmware turns its picture by 1
 
 - Waveshare ESP32-S3-CAM with an OV3660 camera, 16 MB flash, and 8 MB PSRAM
 - Waveshare 1.83-inch Touch LCD Module, 240×284, screen chip ST7789P, touch chip CST816D
-- Board folder `main/boards/waveshare/esp32-s3-cam`, variant `esp32-s3-cam-1.83-bear`
+- Board folder `main/boards/waveshare/esp32-s3-cam`, variants `esp32-s3-cam-1.83-bear` and `esp32-s3-cam-1.83-cat`
 - The sound goes through `BoxAudioCodec` (ES8311 for the speaker, ES7210 for the microphones)
 
 ### Case
 
-- The screen is the face of the bear. Its lit area is 29.5×34.9 mm, behind a window of 31.4×36.8 mm with rounded corners, so the corners of the picture are hidden and a thin dark ring stays visible
-- Colors: body sunflower yellow `#fec600`, camera pendant and buttons coral `#e0604c`
+- The screen is the face of the toy. Its lit area is 29.5×34.9 mm, behind a window of 31.4×36.8 mm with rounded corners, so the corners of the picture are hidden and a thin dark ring stays visible
+- Colors of the bear: body sunflower yellow `#fec600`, camera pendant and buttons coral `#e0604c`
+- Colors of the cat: body pumpkin orange `#ff9016`, camera pendant (a bell) sunflower yellow `#fec600`, buttons black
 - The camera hangs upside down in the pendant below the screen. Two buttons of the board are reachable at the back
 
 ### Faces
 
-- `scripts/draw_bear_faces.py` draws the faces and writes the matching screen colors. The results are in `main/boards/waveshare/esp32-s3-cam/bear-faces`, and `CONFIG_USE_BEAR_FACES` of the variant adds them to the build
+- `scripts/draw_faces.py` draws the faces and writes the matching screen colors. The results are in `bear-faces` and `cat-faces` in the board folder, and `CONFIG_USE_BEAR_FACES` or `CONFIG_USE_CAT_FACES` of the variant adds them to the build
+- The case of the cat has two whisker grooves on each side of the screen. The outer ends of the whiskers on the screen stay in line with them
 - The server sends one of 21 emotions with a reply: neutral, happy, laughing, funny, sad, angry, crying, loving, embarrassed, surprised, shocked, thinking, winking, cool, relaxed, delicious, kissy, confident, sleepy, silly, confused
 - The firmware itself shows `neutral` while idle, connecting, and listening, and `sleepy` in power save. So the other faces show mostly while the bear talks
 - `LcdDisplay::SetEmotion` looks the name up in `emoji_collection` of the assets and plays GIFs in a loop, centered on the screen. The faces are 240×220 pixels, to fit between the status line and the caption
-- The assets partition has 8 MB, and about 1.4 MB are used without the faces. The faces add 1.3 MB
+- The assets partition has 8 MB, and about 1.4 MB are used without the faces. The faces add about 1.4 MB
 
 ### Server
 

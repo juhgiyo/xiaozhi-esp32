@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Builds the firmware for the bear with the address of your own server, and installs it over USB.
+# Builds the firmware for the bear or the cat with the address of your own server, and installs it
+# over USB.
 # See docs/bear.md
 #
 # Usage:
-#   ./scripts/bear.sh build http://192.168.1.20:8002/xiaozhi/ota/
+#   ./scripts/bear.sh build http://192.168.1.20:8002/xiaozhi/ota/ [bear|cat]
 #   ./scripts/bear.sh install [port]
 #   ./scripts/bear.sh site     (web installer, with firmware for a public page)
 #
@@ -12,7 +13,8 @@
 set -euo pipefail
 
 BOARD=waveshare/esp32-s3-cam
-VARIANT=esp32-s3-cam-1.83-bear
+VARIANT=esp32-s3-cam-1.83   # followed by the case
+CASES="bear cat"
 WAKE_WORD=wn10_en_heybuddy
 WAKE_WORD_NAME="Hey, Buddy"
 IMAGE=build/merged-binary.bin
@@ -33,14 +35,15 @@ load_idf() {
 }
 
 build() {
-    local ota="${1:-}"
+    local ota="${1:-}" animal="${2:-bear}"
     [ -n "$ota" ] || fail "Give the OTA address of your server, such as http://192.168.1.20:8002/xiaozhi/ota/"
+    case " $CASES " in *" $animal "*) ;; *) fail "There is no case '$animal'. Choose one of: $CASES" ;; esac
     [ "$ota" = "$DUMMY_OTA" ] || curl -fs -m 5 "$ota" >/dev/null || echo "Warning: $ota does not answer now. The device needs it when it starts."
     load_idf
 
-    step "Building $VARIANT"
+    step "Building the $animal"
     rm -f "$IMAGE"
-    python scripts/build.py "$BOARD" --name "$VARIANT" --language en-US --ota-url "$ota" \
+    python scripts/build.py "$BOARD" --name "$VARIANT-$animal" --language en-US --ota-url "$ota" \
         --wake-word "$WAKE_WORD" --wake-word-display-name "$WAKE_WORD_NAME"
 
     step "Checking the firmware"
@@ -50,7 +53,7 @@ build() {
         fail "The firmware still contains api.tenclass.net"
     fi
     [ "$ota" = "$DUMMY_OTA" ] ||
-        printf '\nThe firmware is ready: %s\nConnect the board and run: ./scripts/bear.sh install\n' "$IMAGE"
+        printf '\nThe firmware of the %s is ready: %s\nConnect the board and run: ./scripts/bear.sh install\n' "$animal" "$IMAGE"
 }
 
 install() {
@@ -59,21 +62,30 @@ install() {
         fail "The last build is for the web installer and has no server address. Build again with your address"
     fi
     load_idf
-    step "Installing the firmware. This replaces everything on the board"
+    local animal name=""
+    for animal in $CASES; do
+        ! grep -aqF "$VARIANT-$animal" "$IMAGE" || name="$animal"
+    done
+    [ -n "$name" ] || fail "The last build is not the firmware of the bear or the cat"
+    step "Installing the firmware of the $name. This replaces everything on the board"
     python -m esptool --chip esp32s3 ${1:+--port "$1"} write-flash 0x0 "$IMAGE"
 }
 
 site() {
     command -v npm >/dev/null || fail "Install Node.js first"
-    build "$DUMMY_OTA"
-    step "Creating the web installer"
     npm ci --prefix web-installer --ignore-scripts --no-audit --no-fund
-    python scripts/bear_site.py "$DUMMY_OTA"
+    local animal add=""
+    for animal in $CASES; do
+        build "$DUMMY_OTA" "$animal"
+        step "Adding the $animal to the web installer"
+        python scripts/bear_site.py $add "$DUMMY_OTA"
+        add=--add
+    done
 }
 
 case "${1:-}" in
-    build) build "${2:-}" ;;
+    build) build "${2:-}" "${3:-}" ;;
     install) install "${2:-}" ;;
     site) site ;;
-    *) fail "Usage: ./scripts/bear.sh build <OTA address> | install [port] | site" ;;
+    *) fail "Usage: ./scripts/bear.sh build <OTA address> [bear|cat] | install [port] | site" ;;
 esac

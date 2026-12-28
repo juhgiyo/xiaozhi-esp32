@@ -47,15 +47,28 @@ class BearSiteTest(unittest.TestCase):
             config = 'CONFIG_USE_BEAR_FACES=y\nCONFIG_PARTITION_TABLE_FILENAME="partitions/v2/16m.csv"\n'
             with mock.patch.object(SITE, "WEB", web):
                 SITE.make_site(build, config, output, DUMMY, "abc")
-                info = SITE.make_site(build, config, output, DUMMY, "abc")  # replaces its own output
+                bear = SITE.make_site(build, config, output, DUMMY, "abc")  # replaces its own output
+                self.assertEqual(list(bear["cases"]), ["bear"])
+                (build / "app.bin").write_bytes(b"cat" + DUMMY.encode())
+                cat = config.replace("BEAR", "CAT")
+                info = SITE.make_site(build, cat, output, DUMMY, "abc", add=True)
+                with self.assertRaises(ValueError):
+                    SITE.make_site(build, cat, output, DUMMY, "def", add=True)
                 with self.assertRaises(ValueError):
                     SITE.make_site(build, "", output, DUMMY, "abc")
                 with self.assertRaises(ValueError):
                     SITE.make_site(build, config, web, DUMMY, "abc")
             self.assertTrue((web / "index.html").exists())
-            self.assertEqual([part["offset"] for part in info["parts"]], [0, 0x20000])
-            self.assertEqual((info["chip"], info["flashSize"]), ("ESP32-S3", "16MB"))
-            self.assertEqual((output / info["parts"][0]["path"]).read_bytes(), b"boot")
+            self.assertEqual(info, json.loads((output / "firmware.json").read_text()))
+            self.assertEqual(info["cases"]["bear"], bear["cases"]["bear"])
+            for case, app in (("bear", DUMMY.encode()), ("cat", b"cat" + DUMMY.encode())):
+                toy = info["cases"][case]
+                self.assertEqual([part["offset"] for part in toy["parts"]], [0, 0x20000])
+                self.assertEqual((toy["chip"], toy["flashSize"]), ("ESP32-S3", "16MB"))
+                self.assertEqual([(output / part["path"]).read_bytes() for part in toy["parts"]],
+                                 [b"boot", app])
+                self.assertEqual((output / f"faces/{case}/happy.gif").read_bytes(),
+                                 (SITE.FACES / f"{case}-faces/happy.gif").read_bytes())
 
 
 if __name__ == "__main__":

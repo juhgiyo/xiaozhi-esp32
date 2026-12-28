@@ -1,4 +1,4 @@
-"""Play the bear faces with the GIF decoder of the firmware, and pack them as the build does."""
+"""Play the bear and cat faces with the GIF decoder of the firmware, and pack them as the build does."""
 
 import importlib.util
 import json
@@ -11,7 +11,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-FACES = ROOT / "main/boards/waveshare/esp32-s3-cam/bear-faces"
+BOARD = ROOT / "main/boards/waveshare/esp32-s3-cam"
+CASES = {"bear": "#fec600", "cat": "#ff9016"}   # the filament of each case
 # The emotions that the server sends
 EMOTIONS = set(
     "neutral happy laughing funny sad angry crying loving embarrassed surprised shocked thinking "
@@ -86,27 +87,29 @@ int main(int argc, char** argv) {
 
 class BearFacesTest(unittest.TestCase):
     def test_one_face_for_each_emotion(self):
-        self.assertEqual({p.stem for p in FACES.glob("*.gif")}, EMOTIONS)
+        for case in CASES:
+            with self.subTest(case=case):
+                self.assertEqual({p.stem for p in (BOARD / f"{case}-faces").glob("*.gif")}, EMOTIONS)
 
     def test_assets_index_has_faces_and_colors(self):
-        folder = BUILD.get_emoji_collection_path(str(FACES), "unused")
-        with tempfile.TemporaryDirectory() as directory:
-            faces = BUILD.process_emoji_collection(folder, directory)
-            BUILD.generate_index_json(directory, None, None, faces, skin=BUILD.read_skin(folder))
-            index = json.loads((Path(directory) / "index.json").read_text())
-        self.assertEqual({f["name"] for f in index["emoji_collection"]}, EMOTIONS)
-        self.assertEqual(index["skin"], json.loads((FACES / "skin.json").read_text()))
-        self.assertEqual(index["skin"]["light"], index["skin"]["dark"])
+        for case, color in CASES.items():
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                folder = BUILD.get_emoji_collection_path(str(BOARD / f"{case}-faces"), "unused")
+                faces = BUILD.process_emoji_collection(folder, directory)
+                BUILD.generate_index_json(directory, None, None, faces, skin=BUILD.read_skin(folder))
+                index = json.loads((Path(directory) / "index.json").read_text())
+                self.assertEqual({f["name"] for f in index["emoji_collection"]}, EMOTIONS)
+                self.assertEqual(index["skin"]["light"]["background_color"], color)
+                self.assertEqual(index["skin"]["light"], index["skin"]["dark"])
 
     def test_missing_folder_fails(self):
         with self.assertRaises(ValueError):
-            BUILD.get_emoji_collection_path(str(FACES / "missing"), "unused")
+            BUILD.get_emoji_collection_path(str(BOARD / "missing"), "unused")
 
     def test_firmware_decoder_plays_every_face(self):
         compiler = shlex.split(os.environ.get("CC", "cc"))
         if not compiler or not shutil.which(compiler[0]):
             self.skipTest("requires a host C compiler")
-        background = json.loads((FACES / "skin.json").read_text())["light"]["background_color"]
         source = ROOT / "main/display/lvgl_display/gif"
         with tempfile.TemporaryDirectory() as directory:
             build = Path(directory)
@@ -120,8 +123,9 @@ class BearFacesTest(unittest.TestCase):
                 capture_output=True, text=True,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
-            for face in sorted(FACES.glob("*.gif")):
-                with self.subTest(face=face.stem):
+            for face in sorted(BOARD.glob("*-faces/*.gif")):
+                case = face.parent.name.removesuffix("-faces")
+                with self.subTest(case=case, face=face.stem):
                     result = subprocess.run([str(build / "play"), str(face)],
                                             capture_output=True, text=True, timeout=30)
                     self.assertEqual(result.returncode, 0, result.stderr)
@@ -130,7 +134,7 @@ class BearFacesTest(unittest.TestCase):
                     self.assertLess(frames, 1000, "the decoder did not reach the end")
                     self.assertGreater(changed, 3, "the face does not move")
                     self.assertEqual(ms, 4800 if face.stem in ("neutral", "sleepy") else 2400)
-                    self.assertEqual(f"#{corners:06x}", background, "corners differ from the screen")
+                    self.assertEqual(f"#{corners:06x}", CASES[case], "corners differ from the screen")
 
 
 if __name__ == "__main__":

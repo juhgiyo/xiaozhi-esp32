@@ -1,0 +1,10 @@
+{
+    "light": {
+        "text_color": "#3a2414",
+        "background_color": "#ff9016"
+    },
+    "dark": {
+        "text_color": "#3a2414",
+        "background_color": "#ff9016"
+    }
+}

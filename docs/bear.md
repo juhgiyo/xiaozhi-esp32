@@ -94,7 +94,10 @@ Open `http://localhost:8080`. Afterwards, `bear.sh install` needs a new build wi
 
 ## Set the maximum volume
 
-`CONFIG_MAX_OUTPUT_VOLUME` limits how loud the bear can get, also by voice. The device still shows and accepts 0 to 100, where 100 means the limit. It is 60, which is 20 dB below the full volume of the board.
+`CONFIG_MAX_OUTPUT_VOLUME` limits how loud the bear can get, also by voice. The device still shows and accepts 0 to 100, where 100 means the limit.
+
+- **Bear:** 100, the full volume of the board. 60 was too quiet on the first device, tested without the case. So the bear has no limit until you lower it. Measure it in the case before a child uses it
+- **Cat:** 60, which is 20 dB below the full volume. Not tested on a device yet
 
 How loud that is depends on the speaker and the case, so measure it once:
 

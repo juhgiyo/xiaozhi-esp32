@@ -61,7 +61,7 @@
             "CONFIG_BOARD_TYPE_WAVESHARE_ESP32_S3_CAM_XXXX=y",
             "CONFIG_USE_DEVICE_AEC=y",
             "CONFIG_BSP_LCD_SIZE_1_83INCH=y",
-            "CONFIG_MAX_OUTPUT_VOLUME=60",
+            "CONFIG_MAX_OUTPUT_VOLUME=100",
             "CONFIG_USE_BEAR_FACES=y"
         ]
     },

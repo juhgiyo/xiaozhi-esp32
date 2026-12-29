@@ -1064,11 +1064,11 @@ class BuildOptionTests(unittest.TestCase):
         path = build._BOARDS_DIR / "waveshare/esp32-s3-cam/config.json"
         builds = {b["name"]: b for b in json.loads(path.read_text())["builds"]}
         normal = builds["esp32-s3-cam-1.83"]
-        for case in ("bear", "cat"):
+        for case, limit in (("bear", 100), ("cat", 60)):
             toy = builds[f"esp32-s3-cam-1.83-{case}"]
             for key, value in normal["build_options"].items():
                 self.assertEqual(toy["build_options"][key], not value)
-            self.assertIn("CONFIG_MAX_OUTPUT_VOLUME=60", toy["sdkconfig_append"])
+            self.assertIn(f"CONFIG_MAX_OUTPUT_VOLUME={limit}", toy["sdkconfig_append"])
             self.assertIn(f"CONFIG_USE_{case.upper()}_FACES=y", toy["sdkconfig_append"])
 
     def test_every_shared_codec_limits_the_volume(self):

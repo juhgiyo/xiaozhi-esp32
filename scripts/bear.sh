@@ -19,6 +19,7 @@ CASES="bear cat"
 # "Hey, Buddy" has its own model. The other phrases are written as phonemes
 if [ -z "${WAKE_WORD:-}" ]; then
     WAKE_WORD="wn10_en_heybuddy+mn7_en@10:hd qd Pm=Hey JP;STnP TeKgl=stop:Stop talking"
+    WAKE_WORD="$WAKE_WORD;hd LgScN=stop:Hey listen;hd STnP=stop:Hey stop"
     WAKE_WORD_NAME="Hey, Buddy / Hey JP"
 fi
 WAKE_WORD_NAME="${WAKE_WORD_NAME:-}"

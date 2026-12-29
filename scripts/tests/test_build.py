@@ -1060,14 +1060,14 @@ class BuildOptionTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 build._ota_url_sdkconfig_option(bad)
 
-    def test_bear_and_cat_turn_camera_and_limit_volume(self):
+    def test_bear_and_cat_camera_and_volume(self):
         path = build._BOARDS_DIR / "waveshare/esp32-s3-cam/config.json"
         builds = {b["name"]: b for b in json.loads(path.read_text())["builds"]}
         normal = builds["esp32-s3-cam-1.83"]
-        for case, limit in (("bear", 100), ("cat", 60)):
+        for case, limit, turned in (("bear", 100, False), ("cat", 60, True)):
             toy = builds[f"esp32-s3-cam-1.83-{case}"]
             for key, value in normal["build_options"].items():
-                self.assertEqual(toy["build_options"][key], not value)
+                self.assertEqual(toy["build_options"][key], value != turned)
             self.assertIn(f"CONFIG_MAX_OUTPUT_VOLUME={limit}", toy["sdkconfig_append"])
             self.assertIn(f"CONFIG_USE_{case.upper()}_FACES=y", toy["sdkconfig_append"])
 

@@ -119,7 +119,12 @@ Then build and install again. The status line and caption use the same color.
 
 When someone asks the bear to look at something, it sends a photo to your server, and the server sends it to the vision model of the agent. That model needs an API key.
 
-The camera hangs upside down in the case, so the firmware turns its picture by 180 degrees. To check it, hold up something with text and ask "What does this say, and is it upside down?" If it is wrong, change `camera_hmirror` and `camera_vflip` of the variant in the same file.
+The direction of the picture depends on how the camera sits in the case:
+
+- **Bear:** the picture is upright with the camera the normal way up, as tested on the first device without the case. If you hang the camera upside down in the case, set `camera_hmirror` to `true` and `camera_vflip` to `false`
+- **Cat:** the firmware turns the picture by 180 degrees, for a camera that hangs upside down. Not tested on a device yet
+
+To check it, hold up something with text and ask "What does this say, and is it upside down?" If it is wrong, change `camera_hmirror` and `camera_vflip` of the variant in the same file.
 
 ## If the bear does not hear well
 
@@ -139,7 +144,7 @@ The camera hangs upside down in the case, so the firmware turns its picture by 1
 - The screen is the face of the toy. Its lit area is 29.5×34.9 mm, behind a window of 31.4×36.8 mm with rounded corners, so the corners of the picture are hidden and a thin dark ring stays visible
 - Colors of the bear: body sunflower yellow `#fec600`, camera pendant and buttons coral `#e0604c`
 - Colors of the cat: body pumpkin orange `#ff9016`, camera pendant (a bell) sunflower yellow `#fec600`, buttons black
-- The camera hangs upside down in the pendant below the screen. Two buttons of the board are reachable at the back
+- In the design, the camera hangs upside down in the pendant below the screen. See [Check the camera](#check-the-camera). Two buttons of the board are reachable at the back
 
 ### Faces
 

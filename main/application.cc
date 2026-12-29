@@ -2,6 +2,7 @@
 #include "assets.h"
 #include "assets/lang_config.h"
 #include "audio_codec.h"
+#include "wake_word.h"
 #include "board.h"
 #include "cjson_utils.h"
 #include "display.h"
@@ -1126,6 +1127,20 @@ void Application::HandleWakeWordDetectedEvent() {
     auto state = GetDeviceState();
     auto wake_word = audio_service_.GetLastWakeWord();
     ESP_LOGI(TAG, "Wake word detected: %s (state: %d)", wake_word.c_str(), (int)state);
+
+    if (wake_word == kStopPhrase) {
+        if (state == kDeviceStateSpeaking) {
+            AbortSpeaking(kAbortReasonNone);
+            audio_service_.ResetDecoder();
+            protocol_->CloseAudioChannel();
+        } else if (state == kDeviceStateNotifying) {
+            StopNotification();
+        } else {
+            // There is nothing to stop. Detection turned itself off, so turn it on again
+            audio_service_.EnableWakeWordDetection(state == kDeviceStateIdle);
+        }
+        return;
+    }
 
     if (state == kDeviceStateIdle) {
         BeginWakeWordInvoke(wake_word);

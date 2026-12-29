@@ -1032,12 +1032,24 @@ choice WAKE_WORD_TYPE
 
 endchoice
 
+config EXTRA_CUSTOM_WAKE_WORD
+    bool "Add custom wake words to the WakeNet model"
+    default n
+    depends on USE_AFE_WAKE_WORD
+    help
+        Run a MultiNet model for custom wake words next to the WakeNet model.
+        Needs more memory and processor time than one model.
+        Write the wake words as phonemes of MultiNet7, such as "hd qd Pm" for
+        "hey jay pee". A build with USE_CUSTOM_WAKE_WORD logs them at startup
+        as "Command 1: ...".
+
 config CUSTOM_WAKE_WORD
     string "Custom Wake Word"
     default "xiao tu dou"
-    depends on USE_CUSTOM_WAKE_WORD
+    depends on USE_CUSTOM_WAKE_WORD || EXTRA_CUSTOM_WAKE_WORD
     help
-        Custom Wake Word, use pinyin for Chinese, separated by spaces
+        Custom Wake Word, use pinyin for Chinese, separated by spaces.
+        Separate several wake words with ';'
 
 config WAKE_WORD_DISPLAY_NAME
     string "Wake word display name for the startup hint"
@@ -1061,15 +1073,17 @@ config WAKE_WORD_MODEL_ID
 config CUSTOM_WAKE_WORD_DISPLAY
     string "Custom Wake Word Display"
     default "小土豆"
-    depends on USE_CUSTOM_WAKE_WORD
+    depends on USE_CUSTOM_WAKE_WORD || EXTRA_CUSTOM_WAKE_WORD
     help
-        Greeting sent to the server after wake word detection
+        Greeting sent to the server after wake word detection.
+        Give one for each wake word, in the same order, separated by ';'.
+        Start it with 'stop:' for a phrase that ends the conversation
 
 config CUSTOM_WAKE_WORD_THRESHOLD
     int "Custom Wake Word Threshold (%)"
     default 20
     range 1 99
-    depends on USE_CUSTOM_WAKE_WORD
+    depends on USE_CUSTOM_WAKE_WORD || EXTRA_CUSTOM_WAKE_WORD
     help
         Custom Wake Word Threshold, range 1-99, the smaller the more sensitive, default 20
 

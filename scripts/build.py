@@ -35,6 +35,8 @@ _WAKE_WORD_TARGETS = (
     "esp32s31",
 )
 _WAKE_WORD_MODEL_PATTERN = re.compile(r"^wn(?:9[sl]?|10)_[a-z0-9_]+$")
+# Recognizes any English phrase. Used for wake words that have no model of their own
+_CUSTOM_WAKE_WORD_MODEL = "mn7_en"
 _ESP_SR_KCONFIG = Path(
     "managed_components/espressif__esp-sr/Kconfig.projbuild"
 )
@@ -325,11 +327,86 @@ def _board_supports_wake_word(
     return assignments.get("CONFIG_SPIRAM") == "y"
 
 
+def _custom_wake_word_sdkconfig_options(
+    phrases: str,
+    target: str,
+    threshold: str = "",
+) -> tuple[str, list[str], list[str]]:
+    """Map phrases such as 'hey buddy=Hey Buddy;ahn nyong=안녕' to Kconfig options.
+
+    Each phrase is written the way it sounds in English, followed by the text
+    that the device shows and sends to the server.
+    """
+    if target not in _AFE_WAKE_WORD_TARGETS:
+        raise ValueError(f"Custom wake words are not supported for target {target}")
+    pairs = [
+        [part.strip() for part in phrase.split("=")] for phrase in phrases.split(";")
+    ]
+    for pair in pairs:
+        if (
+            len(pair) != 2
+            or not re.fullmatch(r"[A-Za-z]+(?: [A-Za-z]+)*", pair[0])
+            or not pair[1]
+            or '"' in pair[1]
+            or "\\" in pair[1]
+        ):
+            raise ValueError(
+                f"Invalid custom wake words {phrases!r}. Write each as "
+                "'<English spelling>=<text>', separated by ';'."
+            )
+    if threshold and not 1 <= int(threshold) <= 99:
+        raise ValueError("The threshold of custom wake words must be from 1 to 99")
+    implementation = "CONFIG_USE_CUSTOM_WAKE_WORD"
+    model_symbol = "CONFIG_SR_MN_EN_MULTINET7_QUANT"
+    options = [
+        "CONFIG_WAKE_WORD_DISABLED=n",
+        "CONFIG_USE_ESP_WAKE_WORD=n",
+        "CONFIG_USE_AFE_WAKE_WORD=n",
+        f"{implementation}=y",
+        f"{model_symbol}=y",
+        _kconfig_string_option("CONFIG_CUSTOM_WAKE_WORD", ";".join(p[0] for p in pairs)),
+        _kconfig_string_option(
+            "CONFIG_CUSTOM_WAKE_WORD_DISPLAY", ";".join(p[1] for p in pairs)
+        ),
+    ]
+    if threshold:
+        options.append(f"CONFIG_CUSTOM_WAKE_WORD_THRESHOLD={int(threshold)}")
+    return _CUSTOM_WAKE_WORD_MODEL, options, [implementation, model_symbol]
+
+
 def _wake_word_sdkconfig_options(
     wake_word: str,
     target: str,
 ) -> tuple[str, list[str], list[str]]:
     """Map a wake-word model to implementation and model Kconfig options."""
+    custom = re.fullmatch(
+        rf"(?:([^:+]+)\+)?{_CUSTOM_WAKE_WORD_MODEL}(?:@(\d+))?:(.*)", wake_word
+    )
+    if custom:
+        base, threshold, phrases = custom.groups()
+        model, options, symbols = _custom_wake_word_sdkconfig_options(
+            phrases, target, threshold or ""
+        )
+        if base is None:
+            return model, options, symbols
+        # Keep the model of the base wake word, and add the phrases to it
+        base_model, base_options, base_symbols = _wake_word_sdkconfig_options(base, target)
+        if base_model == "disabled":
+            raise ValueError("Custom wake words cannot be added to 'disabled'")
+        extra = "CONFIG_EXTRA_CUSTOM_WAKE_WORD"
+        return (
+            base_model,
+            [
+                *base_options,
+                f"{extra}=y",
+                *(
+                    option
+                    for option in options
+                    if option.startswith(("CONFIG_CUSTOM_", "CONFIG_SR_"))
+                ),
+            ],
+            [*base_symbols, extra, symbols[1]],
+        )
     normalized = wake_word.strip().casefold().replace("-", "_")
     if normalized == "nihaoxiaozhi":
         normalized = (
@@ -1920,7 +1997,11 @@ def main(argv: Optional[list[str]] = None) -> None:
         metavar="MODEL",
         help=(
             "Wake-word model (for example wn9_jarvis_tts), "
-            "'nihaoxiaozhi', 'hiesp', or 'disabled'. Defaults to nihaoxiaozhi "
+            "'nihaoxiaozhi', 'hiesp', 'disabled', or your own phrases as "
+            "'mn7_en:<English spelling>=<text>;...'. 'mn7_en@10:' sets the "
+            "threshold (lower is more sensitive), and '<model>+mn7_en:' adds "
+            "the phrases to a wake-word model, written as MultiNet7 phonemes, "
+            "such as 'hd qd Pm=Hey JP'. Defaults to nihaoxiaozhi "
             "for zh-CN/zh-TW and hiesp otherwise; disabled on unsupported boards"
         ),
     )

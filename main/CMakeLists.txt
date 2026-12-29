@@ -1284,6 +1284,11 @@ if(NOT CMAKE_BUILD_EARLY_EXPANSION)
         $<$<COMPILE_LANG_AND_ID:CXX,GNU>:-fstack-usage>)
 endif()
 
+if(CONFIG_EXTRA_CUSTOM_WAKE_WORD)
+    # See __wrap_flite_g2p in custom_wake_word.cc
+    target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=flite_g2p")
+endif()
+
 # Use target_compile_definitions to define the reported board identity
 # If BOARD_NAME is empty, use BOARD_TYPE
 if(NOT BOARD_NAME)

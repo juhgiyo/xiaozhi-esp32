@@ -62,9 +62,27 @@ This replaces everything on the board, including its Wi-Fi settings. If the boar
 1. Restart the board. It opens a Wi-Fi network whose name starts with `Xiaozhi`.
 2. Join that network with your phone, choose your home Wi-Fi (2.4 GHz), and enter its password.
 3. The device shows and says a 6-digit code. Add it to your agent in the console.
-4. Say "Hey, Buddy", or press `BOOT`, and start talking.
+4. Say "Hey, Buddy" or "Hey JP", or press `BOOT`, and start talking.
 
-So that the server answers the wake word with a quick greeting, add `;Hey Buddy` to `wakeup_words` in `Params Management`, and restart the server.
+So that the server answers the wake word with a quick greeting, add `;Hey Buddy;Hey JP` to `wakeup_words` in `Params Management`, and restart the server.
+
+### Interrupt the bear
+
+While the bear talks, "Hey, Buddy" or "Hey JP" makes it listen again, and "Stop talking" ends the conversation without a goodbye. The bear hears these badly over its own voice: at volume 85, only 1 or 2 tries in 8 worked. A lower volume may help. Pressing `BOOT` is the dependable way.
+
+While the bear listens, the server handles the phrases in `exit_commands` in `Params Management`. The device ignores "Stop talking" then.
+
+## Change the wake words
+
+`WAKE_WORD` replaces all the phrases for one build. For example, with "Hey, Buddy" only:
+
+```
+WAKE_WORD=wn10_en_heybuddy ./scripts/bear.sh build http://192.168.1.20:8002/xiaozhi/ota/
+```
+
+The default in `scripts/bear.sh` shows how to add phrases. Each one is written as phonemes of the speech model MultiNet7, followed by `=` and its text. A text that starts with `stop:` ends the conversation instead of starting one. The number after `@` is the threshold: a lower one hears the phrase more often, but also wakes the bear by mistake more often.
+
+Test every new phrase on the device, and also check that the others still work.
 
 ## Install from a web page
 
@@ -128,7 +146,7 @@ To check it, hold up something with text and ask "What does this say, and is it 
 
 ## If the bear does not hear well
 
-"Hey, Buddy" needs version 3.0.0 of the speech library `esp-sr`. The original firmware uses 2.4.7. To compare, set `espressif/esp-sr` in `main/idf_component.yml` back to `==2.4.7`, and in `scripts/bear.sh` use the wake word `wn9_jarvis_tts` ("Jarvis").
+"Hey, Buddy" needs version 3.0.0 of the speech library `esp-sr`. The original firmware uses 2.4.7. To compare, set `espressif/esp-sr` in `main/idf_component.yml` back to `==2.4.7`, and build with `WAKE_WORD=wn9_jarvis_tts` ("Jarvis").
 
 ## Background for developers
 

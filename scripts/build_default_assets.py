@@ -715,7 +715,7 @@ def read_wake_word_type_from_sdkconfig(sdkconfig_path):
                 config_values['use_esp_wake_word'] = True
             elif 'CONFIG_USE_AFE_WAKE_WORD=y' in line:
                 config_values['use_afe_wake_word'] = True
-            elif 'CONFIG_USE_CUSTOM_WAKE_WORD=y' in line:
+            elif 'CONFIG_USE_CUSTOM_WAKE_WORD=y' in line or 'CONFIG_EXTRA_CUSTOM_WAKE_WORD=y' in line:
                 config_values['use_custom_wake_word'] = True
             elif 'CONFIG_WAKE_WORD_DISABLED=y' in line:
                 config_values['wake_word_disabled'] = True
@@ -740,7 +740,7 @@ def read_custom_wake_word_from_sdkconfig(sdkconfig_path):
                 continue
                 
             # Check for custom wake word configuration
-            if 'CONFIG_USE_CUSTOM_WAKE_WORD=y' in line:
+            if 'CONFIG_USE_CUSTOM_WAKE_WORD=y' in line or 'CONFIG_EXTRA_CUSTOM_WAKE_WORD=y' in line:
                 config_values['use_custom_wake_word'] = True
             elif 'CONFIG_CUSTOM_WAKE_WORD=' in line and not line.startswith('#'):
                 # Extract string value (remove quotes)
@@ -774,6 +774,22 @@ def read_custom_wake_word_from_sdkconfig(sdkconfig_path):
         }
     
     return None
+
+
+def custom_wake_word_commands(config):
+    """
+    Return one command for each phrase. Several phrases are separated by ';',
+    in the same order in the wake word and in its display text
+    """
+    phrases = [phrase.strip() for phrase in config['wake_word'].split(';')]
+    texts = [text.strip() for text in config['display'].split(';')]
+    if len(phrases) != len(texts) or not all(phrases) or not all(texts):
+        raise ValueError(
+            f"Custom wake words {config['wake_word']!r} do not match their texts {config['display']!r}")
+    # A text that starts with 'stop:' ends the conversation instead of starting one
+    return [{"command": phrase, "text": text.removeprefix("stop:"),
+             "action": "stop" if text.startswith("stop:") else "wake"}
+            for phrase, text in zip(phrases, texts)]
 
 
 def get_language_from_multinet_models(multinet_models):
@@ -1088,15 +1104,11 @@ def main():
         # Build multinet_model info structure
         multinet_model_info = {
             "language": language,
-            "duration": 3000,  # Default duration in ms
+            # Length of a listening window in ms. A phrase that crosses the end of a window
+            # is lost, so next to a WakeNet model, which never stops listening, it is longer
+            "duration": 12000 if wake_word_config['use_afe_wake_word'] else 3000,
             "threshold": custom_wake_word_config['threshold'],
-            "commands": [
-                {
-                    "command": custom_wake_word_config['wake_word'],
-                    "text": custom_wake_word_config['display'],
-                    "action": "wake"
-                }
-            ]
+            "commands": custom_wake_word_commands(custom_wake_word_config)
         }
         print(f"  custom wake word: {custom_wake_word_config['wake_word']} ({custom_wake_word_config['display']})")
         print(f"  wake word language: {language}")

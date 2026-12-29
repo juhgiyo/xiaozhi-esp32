@@ -11,6 +11,15 @@
 
 #define TAG "CustomWakeWord"
 
+#if CONFIG_EXTRA_CUSTOM_WAKE_WORD
+#include <cstring>
+
+// Replaces the function of ESP-SR that converts English text to phonemes. Its library
+// takes 600 KB, which does not fit next to the WakeNet model, so the wake words are
+// written as phonemes already. The caller frees the result.
+extern "C" char* __wrap_flite_g2p(const char* text, int) { return strdup(text); }
+#endif
+
 CustomWakeWord::CustomWakeWord()
     : wake_word_opus_() {
 }
@@ -205,8 +214,9 @@ void CustomWakeWord::FeedSamples(const int16_t* data, size_t samples, bool mono)
                 ESP_LOGI(TAG, "Custom wake word detected: command_id=%d, string=%s, prob=%f", 
                         mn_result->command_id[i], mn_result->string, mn_result->prob[i]);
                 auto& command = commands_[mn_result->command_id[i] - 1];
-                if (command.action == "wake") {
-                    last_detected_wake_word_ = command.text;
+                if (command.action == "wake" || command.action == "stop") {
+                    last_detected_wake_word_ =
+                        command.action == "stop" ? std::string(kStopPhrase) : command.text;
                     running_ = false;
                     input_buffer_.clear();
                     

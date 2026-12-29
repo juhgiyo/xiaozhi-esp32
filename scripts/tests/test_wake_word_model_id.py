@@ -38,6 +38,7 @@ enum class WakeDetector {
     kNone,
     kWakeNet,
     kMultiNet,
+    kBoth,
 };
 
 struct CustomWakeWord {
@@ -76,6 +77,12 @@ int main() {
     assert(engine.GetWakeWordModelName() == "");
     const auto words = engine.GetWakeWords();
     assert(words.size() == 1 && words[0] == "Xiao Tu Dou");
+
+    // Both active: the phrase of the build covers both, and all words are listed.
+    engine.wake_detector_ = WakeDetector::kBoth;
+    engine.wake_words_ = {"hey buddy"};
+    assert(engine.GetWakeWordModelName() == "wn9_hiesp");
+    assert((engine.GetWakeWords() == std::vector<std::string>{"hey buddy", "Xiao Tu Dou"}));
 
     // No active detector: nothing to advertise either.
     engine.custom_wake_word_.reset();

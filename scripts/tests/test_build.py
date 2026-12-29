@@ -1197,6 +1197,36 @@ class BuildOptionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Invalid wake word"):
             build._wake_word_sdkconfig_options("wn11_ru_privetesp", "esp32s3")
 
+    def test_custom_wake_words_select_the_phrase_model(self):
+        model, options, symbols = build._wake_word_sdkconfig_options(
+            "mn7_en:hey buddy=Hey Buddy; ahn nyong=안녕", "esp32s3")
+        self.assertEqual(model, "mn7_en")
+        self.assertIn('CONFIG_CUSTOM_WAKE_WORD="hey buddy;ahn nyong"', options)
+        self.assertIn('CONFIG_CUSTOM_WAKE_WORD_DISPLAY="Hey Buddy;안녕"', options)
+        self.assertEqual(
+            symbols, ["CONFIG_USE_CUSTOM_WAKE_WORD", "CONFIG_SR_MN_EN_MULTINET7_QUANT"])
+        for wrong in ("", "hey buddy", "안녕=안녕", "hey=", "hey=a;", 'hey=a"b', "hey=a=b"):
+            with self.subTest(wrong), self.assertRaisesRegex(ValueError, "Invalid custom"):
+                build._wake_word_sdkconfig_options(f"mn7_en:{wrong}", "esp32s3")
+        with self.assertRaisesRegex(ValueError, "not supported"):
+            build._wake_word_sdkconfig_options("mn7_en:hey buddy=Hey Buddy", "esp32c3")
+
+    def test_custom_wake_words_can_be_added_to_a_model(self):
+        model, options, symbols = build._wake_word_sdkconfig_options(
+            "wn10_en_heybuddy+mn7_en@10:hd qd Pm=Hey JP", "esp32s3")
+        self.assertEqual(model, "wn10_en_heybuddy")
+        for option in (
+            "CONFIG_USE_AFE_WAKE_WORD=y", "CONFIG_SR_WN_WN10_EN_HEYBUDDY=y",
+            "CONFIG_EXTRA_CUSTOM_WAKE_WORD=y", "CONFIG_SR_MN_EN_MULTINET7_QUANT=y",
+            'CONFIG_CUSTOM_WAKE_WORD="hd qd Pm"', "CONFIG_CUSTOM_WAKE_WORD_THRESHOLD=10",
+        ):
+            self.assertIn(option, options)
+        self.assertNotIn("CONFIG_USE_CUSTOM_WAKE_WORD=y", options)
+        self.assertIn("CONFIG_EXTRA_CUSTOM_WAKE_WORD", symbols)
+        for wrong in ("disabled+mn7_en:hey=Hey", "mn7_en@0:hey=Hey", "wn10_en_heybuddy+mn7_en:hey"):
+            with self.subTest(wrong), self.assertRaises(ValueError):
+                build._wake_word_sdkconfig_options(wrong, "esp32s3")
+
     def test_wake_word_disabled_selects_no_model(self):
         model, options, symbols = build._wake_word_sdkconfig_options(
             "disabled",

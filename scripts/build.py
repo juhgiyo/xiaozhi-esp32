@@ -332,7 +332,7 @@ def _custom_wake_word_sdkconfig_options(
     target: str,
     threshold: str = "",
 ) -> tuple[str, list[str], list[str]]:
-    """Map phrases such as 'hey buddy=Hey Buddy;chin goo yah=친구야' to Kconfig options.
+    """Map phrases such as 'hey buddy=Hey Buddy;ahn nyong=안녕' to Kconfig options.
 
     Each phrase is written the way it sounds in English, followed by the text
     that the device shows and sends to the server.

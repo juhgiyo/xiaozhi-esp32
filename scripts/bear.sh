@@ -8,7 +8,7 @@
 #   ./scripts/bear.sh install [port]
 #   ./scripts/bear.sh site     (web installer, with firmware for a public page)
 #
-# WAKE_WORD replaces "Hey, Buddy". See docs/bear.md
+# WAKE_WORD replaces the wake words and the stop phrase. See docs/bear.md
 # IDF_PATH is the folder of ESP-IDF (default ~/esp/esp-idf)
 
 set -euo pipefail
@@ -16,9 +16,12 @@ set -euo pipefail
 BOARD=waveshare/esp32-s3-cam
 VARIANT=esp32-s3-cam-1.83   # followed by the case
 CASES="bear cat"
-WAKE_WORD="${WAKE_WORD:-wn10_en_heybuddy}"
+# "Hey, Buddy" has its own model. The other phrases are written as phonemes
+if [ -z "${WAKE_WORD:-}" ]; then
+    WAKE_WORD="wn10_en_heybuddy+mn7_en@10:hd qd Pm=Hey JP;STnP TeKgl=stop:Stop talking"
+    WAKE_WORD_NAME="Hey, Buddy / Hey JP"
+fi
 WAKE_WORD_NAME="${WAKE_WORD_NAME:-}"
-[ "$WAKE_WORD" != wn10_en_heybuddy ] || WAKE_WORD_NAME="Hey, Buddy"
 IMAGE=build/merged-binary.bin
 # For the public firmware of the web installer. Names that end in .invalid never exist
 DUMMY_OTA=http://bear.invalid/xiaozhi/ota/

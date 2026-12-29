@@ -43,10 +43,10 @@ class BuildDefaultAssetsTest(unittest.TestCase):
 
     def test_custom_wake_words_become_separate_commands(self):
         commands = BUILD.custom_wake_word_commands(
-            {"wake_word": "hey buddy;chin goo yah", "display": "Hey Buddy;친구야"})
+            {"wake_word": "hey buddy;ahn nyong", "display": "Hey Buddy;안녕"})
         self.assertEqual(commands, [
             {"command": "hey buddy", "text": "Hey Buddy", "action": "wake"},
-            {"command": "chin goo yah", "text": "친구야", "action": "wake"},
+            {"command": "ahn nyong", "text": "안녕", "action": "wake"},
         ])
         self.assertEqual(
             BUILD.custom_wake_word_commands(

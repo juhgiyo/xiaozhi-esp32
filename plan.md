@@ -29,3 +29,7 @@ One PR per task, against the `main` branch. Confirm that a task has landed befor
 - [x] **6. Support the cat case** (#11)
   - A second case for the same hardware: a pumpkin orange cat. It has the 21 faces of the bear on the color of the cat, with soft whiskers in place of the cheeks, in line with the grooves in the case
   - `bear.sh build <address> cat` builds it, and the web installer asks for the case
+- [x] **7. Add the wake words "Hey JP" and "Stop talking"** (#14)
+  - A second speech model listens for these phrases, next to the model of "Hey, Buddy". One model for all of them missed "Hey, Buddy"
+  - "Stop talking" ends the conversation while the bear talks, when the server does not hear the microphone. Hearing any phrase over the voice of the bear stays unreliable
+  - `bear.sh` builds the phrases into the bear and the cat, and `WAKE_WORD` replaces them

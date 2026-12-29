@@ -1199,13 +1199,13 @@ class BuildOptionTests(unittest.TestCase):
 
     def test_custom_wake_words_select_the_phrase_model(self):
         model, options, symbols = build._wake_word_sdkconfig_options(
-            "mn7_en:hey buddy=Hey Buddy; chin goo yah=친구야", "esp32s3")
+            "mn7_en:hey buddy=Hey Buddy; ahn nyong=안녕", "esp32s3")
         self.assertEqual(model, "mn7_en")
-        self.assertIn('CONFIG_CUSTOM_WAKE_WORD="hey buddy;chin goo yah"', options)
-        self.assertIn('CONFIG_CUSTOM_WAKE_WORD_DISPLAY="Hey Buddy;친구야"', options)
+        self.assertIn('CONFIG_CUSTOM_WAKE_WORD="hey buddy;ahn nyong"', options)
+        self.assertIn('CONFIG_CUSTOM_WAKE_WORD_DISPLAY="Hey Buddy;안녕"', options)
         self.assertEqual(
             symbols, ["CONFIG_USE_CUSTOM_WAKE_WORD", "CONFIG_SR_MN_EN_MULTINET7_QUANT"])
-        for wrong in ("", "hey buddy", "친구야=친구야", "hey=", "hey=a;", 'hey=a"b', "hey=a=b"):
+        for wrong in ("", "hey buddy", "안녕=안녕", "hey=", "hey=a;", 'hey=a"b', "hey=a=b"):
             with self.subTest(wrong), self.assertRaisesRegex(ValueError, "Invalid custom"):
                 build._wake_word_sdkconfig_options(f"mn7_en:{wrong}", "esp32s3")
         with self.assertRaisesRegex(ValueError, "not supported"):

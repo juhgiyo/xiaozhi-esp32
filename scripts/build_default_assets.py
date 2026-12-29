@@ -786,7 +786,9 @@ def custom_wake_word_commands(config):
     if len(phrases) != len(texts) or not all(phrases) or not all(texts):
         raise ValueError(
             f"Custom wake words {config['wake_word']!r} do not match their texts {config['display']!r}")
-    return [{"command": phrase, "text": text, "action": "wake"}
+    # A text that starts with 'stop:' ends the conversation instead of starting one
+    return [{"command": phrase, "text": text.removeprefix("stop:"),
+             "action": "stop" if text.startswith("stop:") else "wake"}
             for phrase, text in zip(phrases, texts)]
 
 

@@ -8,6 +8,9 @@
 #include <model_path.h>
 #include "audio_codec.h"
 
+// Reported in place of a wake word for a phrase that ends the conversation
+inline constexpr char kStopPhrase[] = "<stop>";
+
 class WakeWord {
 public:
     virtual ~WakeWord() = default;

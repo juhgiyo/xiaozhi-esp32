@@ -48,6 +48,10 @@ class BuildDefaultAssetsTest(unittest.TestCase):
             {"command": "hey buddy", "text": "Hey Buddy", "action": "wake"},
             {"command": "chin goo yah", "text": "친구야", "action": "wake"},
         ])
+        self.assertEqual(
+            BUILD.custom_wake_word_commands(
+                {"wake_word": "STnP TeKgl", "display": "stop:Stop talking"}),
+            [{"command": "STnP TeKgl", "text": "Stop talking", "action": "stop"}])
         with self.assertRaisesRegex(ValueError, "do not match"):
             BUILD.custom_wake_word_commands({"wake_word": "one;two", "display": "one"})
 

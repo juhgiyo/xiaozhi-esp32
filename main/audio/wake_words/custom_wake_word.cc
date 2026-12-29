@@ -214,8 +214,9 @@ void CustomWakeWord::FeedSamples(const int16_t* data, size_t samples, bool mono)
                 ESP_LOGI(TAG, "Custom wake word detected: command_id=%d, string=%s, prob=%f", 
                         mn_result->command_id[i], mn_result->string, mn_result->prob[i]);
                 auto& command = commands_[mn_result->command_id[i] - 1];
-                if (command.action == "wake") {
-                    last_detected_wake_word_ = command.text;
+                if (command.action == "wake" || command.action == "stop") {
+                    last_detected_wake_word_ =
+                        command.action == "stop" ? std::string(kStopPhrase) : command.text;
                     running_ = false;
                     input_buffer_.clear();
                     

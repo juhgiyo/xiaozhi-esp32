@@ -53,7 +53,12 @@ private:
         kNone,
         kWakeNet,
         kMultiNet,
+        kBoth,  // WakeNet for its own phrase and MultiNet for the custom phrases
     };
+
+    bool UsesWakeNet() const {
+        return wake_detector_ == WakeDetector::kWakeNet || wake_detector_ == WakeDetector::kBoth;
+    }
 
     std::string wake_word_model_name_;
 
@@ -88,6 +93,8 @@ private:
     std::unique_ptr<CustomWakeWord> custom_wake_word_;
     std::vector<std::string> wake_words_;
     std::string last_detected_wake_word_;
+    // Which detector holds the audio of the last wake word
+    bool detected_by_multinet_ = false;
     std::vector<int16_t> input_buffer_;
     std::vector<int16_t> output_buffer_;
     std::mutex input_buffer_mutex_;

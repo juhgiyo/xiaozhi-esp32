@@ -41,6 +41,16 @@ class BuildDefaultAssetsTest(unittest.TestCase):
                     directory, None, "font_noto_sans_common_20_4.bin", None
                 )
 
+    def test_custom_wake_words_become_separate_commands(self):
+        commands = BUILD.custom_wake_word_commands(
+            {"wake_word": "hey buddy;chin goo yah", "display": "Hey Buddy;친구야"})
+        self.assertEqual(commands, [
+            {"command": "hey buddy", "text": "Hey Buddy", "action": "wake"},
+            {"command": "chin goo yah", "text": "친구야", "action": "wake"},
+        ])
+        with self.assertRaisesRegex(ValueError, "do not match"):
+            BUILD.custom_wake_word_commands({"wake_word": "one;two", "display": "one"})
+
     def test_max_size_rejects_oversized_assets(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

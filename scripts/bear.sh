@@ -8,6 +8,7 @@
 #   ./scripts/bear.sh install [port]
 #   ./scripts/bear.sh site     (web installer, with firmware for a public page)
 #
+# WAKE_WORD replaces "Hey, Buddy". See docs/bear.md
 # IDF_PATH is the folder of ESP-IDF (default ~/esp/esp-idf)
 
 set -euo pipefail
@@ -15,8 +16,9 @@ set -euo pipefail
 BOARD=waveshare/esp32-s3-cam
 VARIANT=esp32-s3-cam-1.83   # followed by the case
 CASES="bear cat"
-WAKE_WORD=wn10_en_heybuddy
-WAKE_WORD_NAME="Hey, Buddy"
+WAKE_WORD="${WAKE_WORD:-wn10_en_heybuddy}"
+WAKE_WORD_NAME="${WAKE_WORD_NAME:-}"
+[ "$WAKE_WORD" != wn10_en_heybuddy ] || WAKE_WORD_NAME="Hey, Buddy"
 IMAGE=build/merged-binary.bin
 # For the public firmware of the web installer. Names that end in .invalid never exist
 DUMMY_OTA=http://bear.invalid/xiaozhi/ota/
@@ -44,7 +46,7 @@ build() {
     step "Building the $animal"
     rm -f "$IMAGE"
     python scripts/build.py "$BOARD" --name "$VARIANT-$animal" --language en-US --ota-url "$ota" \
-        --wake-word "$WAKE_WORD" --wake-word-display-name "$WAKE_WORD_NAME"
+        --wake-word "$WAKE_WORD" ${WAKE_WORD_NAME:+--wake-word-display-name "$WAKE_WORD_NAME"}
 
     step "Checking the firmware"
     [ -f "$IMAGE" ] || fail "The build did not create $IMAGE"

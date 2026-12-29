@@ -86,6 +86,7 @@ bool AfeAudioEngine::Initialize(AudioCodec* codec, int frame_duration_ms,
         custom_wake_word_ = std::make_unique<CustomWakeWord>();
         custom_wake_word_->OnWakeWordDetected([this](const std::string& wake_word) {
             last_detected_wake_word_ = wake_word;
+            detected_by_multinet_ = true;
             xEventGroupClearBits(event_group_, kWakeWordEnabled);
             UpdateActiveState();
             if (wake_word_detected_callback_) {
@@ -98,8 +99,14 @@ bool AfeAudioEngine::Initialize(AudioCodec* codec, int frame_duration_ms,
             wake_detector_ = WakeDetector::kNone;
             return false;
         }
-    } else if (wakenet_model_name != nullptr) {
-        wake_detector_ = WakeDetector::kWakeNet;
+    }
+#if CONFIG_EXTRA_CUSTOM_WAKE_WORD
+    const bool use_wakenet = wakenet_model_name != nullptr;
+#else
+    const bool use_wakenet = wakenet_model_name != nullptr && multinet_model_name == nullptr;
+#endif
+    if (use_wakenet) {
+        wake_detector_ = custom_wake_word_ ? WakeDetector::kBoth : WakeDetector::kWakeNet;
 #if CONFIG_SEND_WAKE_WORD_DATA
         if (!wake_word_audio_cache_.Initialize(16000 * 2)) {
             ESP_LOGW(TAG, "Wake-word audio upload disabled: PSRAM cache allocation failed");
@@ -141,10 +148,10 @@ bool AfeAudioEngine::Initialize(AudioCodec* codec, int frame_duration_ms,
     if (vad_model_name != nullptr) {
         afe_config->vad_model_name = vad_model_name;
     }
-    afe_config->wakenet_init = wake_detector_ == WakeDetector::kWakeNet;
+    afe_config->wakenet_init = UsesWakeNet();
     afe_config->wakenet_model_name = nullptr;
     afe_config->wakenet_model_name_2 = nullptr;
-    if (wake_detector_ == WakeDetector::kWakeNet && models_ != nullptr) {
+    if (UsesWakeNet() && models_ != nullptr) {
         std::vector<char*> wakenet_models;
         for (int i = 0; i < models_->num; ++i) {
             char* name = models_->model_name[i];
@@ -202,7 +209,7 @@ bool AfeAudioEngine::Initialize(AudioCodec* codec, int frame_duration_ms,
         return false;
     }
 
-    if (wake_detector_ == WakeDetector::kWakeNet) {
+    if (UsesWakeNet()) {
         afe_iface_->disable_wakenet(afe_data_);
     }
     if (codec_->input_reference()) {
@@ -244,9 +251,10 @@ bool AfeAudioEngine::Initialize(AudioCodec* codec, int frame_duration_ms,
         return false;
     }
 
-    const char* detector = wake_detector_ == WakeDetector::kWakeNet
-                               ? "WakeNet"
-                               : (wake_detector_ == WakeDetector::kMultiNet ? "MultiNet" : "none");
+    const char* detector = wake_detector_ == WakeDetector::kBoth ? "WakeNet and MultiNet"
+                           : UsesWakeNet()                       ? "WakeNet"
+                           : custom_wake_word_                   ? "MultiNet"
+                                                                 : "none";
     ESP_LOGI(TAG, "Initialized FD AFE, detector: %s, NS: off, feed: %d, fetch: %d", detector,
              afe_iface_->get_feed_chunksize(afe_data_), afe_iface_->get_fetch_chunksize(afe_data_));
     ESP_LOGI(TAG, "After AFE create: free=%u min=%u largest=%u",
@@ -285,13 +293,13 @@ void AfeAudioEngine::EnableWakeWordDetection(bool enable) {
     // WakeNet enable/disable on the AFE instance is applied by ProcessingTask
     // (see ApplyAfeControls), driven by the kWakeWordEnabled bit.
     if (enable) {
-        if (wake_detector_ == WakeDetector::kMultiNet) {
+        if (custom_wake_word_) {
             custom_wake_word_->Start();
         }
         xEventGroupSetBits(event_group_, kWakeWordEnabled);
     } else {
         xEventGroupClearBits(event_group_, kWakeWordEnabled);
-        if (wake_detector_ == WakeDetector::kMultiNet) {
+        if (custom_wake_word_) {
             custom_wake_word_->Stop();
         }
     }
@@ -319,7 +327,12 @@ void AfeAudioEngine::EnableDeviceAec(bool enable) {
 bool AfeAudioEngine::HasWakeWord() const { return wake_detector_ != WakeDetector::kNone; }
 
 std::vector<std::string> AfeAudioEngine::GetWakeWords() const {
-    return custom_wake_word_ ? custom_wake_word_->GetWakeWords() : wake_words_;
+    auto words = wake_words_;
+    if (custom_wake_word_) {
+        const auto custom = custom_wake_word_->GetWakeWords();
+        words.insert(words.end(), custom.begin(), custom.end());
+    }
+    return words;
 }
 
 std::string AfeAudioEngine::GetWakeWordModelName() const {
@@ -327,7 +340,9 @@ std::string AfeAudioEngine::GetWakeWordModelName() const {
     // model list carries a MultiNet model it takes precedence, and the startup
     // hint must fall back to the phrases MultiNet reports instead of
     // advertising a WakeNet phrase the device does not answer to.
-    return wake_detector_ == WakeDetector::kWakeNet ? wake_word_model_name_ : std::string{};
+    return wake_detector_ == WakeDetector::kWakeNet || wake_detector_ == WakeDetector::kBoth
+               ? wake_word_model_name_
+               : std::string{};
 }
 
 bool AfeAudioEngine::IsWakeWordDetectionEnabled() const {
@@ -393,7 +408,7 @@ void AfeAudioEngine::UpdateAecState() {
 
 void AfeAudioEngine::ApplyAfeControls() {
     EventBits_t bits = xEventGroupGetBits(event_group_);
-    if (wake_detector_ == WakeDetector::kWakeNet) {
+    if (UsesWakeNet()) {
         if (bits & kWakeWordEnabled) {
             afe_iface_->enable_wakenet(afe_data_);
         } else {
@@ -461,9 +476,11 @@ void AfeAudioEngine::ProcessingTask() {
 }
 
 void AfeAudioEngine::HandleWakeWordResult(const afe_fetch_result_t* result) {
-    if (wake_detector_ == WakeDetector::kMultiNet) {
+    if (custom_wake_word_) {
         custom_wake_word_->FeedMono(result->data, result->data_size / sizeof(int16_t));
-        return;
+        if (!UsesWakeNet() || (xEventGroupGetBits(event_group_) & kWakeWordEnabled) == 0) {
+            return;
+        }
     }
 
 #if CONFIG_SEND_WAKE_WORD_DATA
@@ -479,7 +496,11 @@ void AfeAudioEngine::HandleWakeWordResult(const afe_fetch_result_t* result) {
         return;
     }
 
+    if (custom_wake_word_) {
+        custom_wake_word_->Stop();
+    }
     last_detected_wake_word_ = wake_words_[model_index];
+    detected_by_multinet_ = false;
     xEventGroupClearBits(event_group_, kWakeWordEnabled);
     // UpdateActiveState marks the AFE controls dirty; the next loop iteration
     // of ProcessingTask disables WakeNet via ApplyAfeControls.
@@ -544,11 +565,11 @@ void AfeAudioEngine::OutputRawAudio(const std::vector<int16_t>& data) {
 }
 
 void AfeAudioEngine::EncodeWakeWordData() {
-    if (wake_detector_ == WakeDetector::kMultiNet) {
+    if (detected_by_multinet_) {
         custom_wake_word_->EncodeWakeWordData();
         return;
     }
-    if (wake_detector_ != WakeDetector::kWakeNet) {
+    if (!UsesWakeNet()) {
         return;
     }
 
@@ -635,10 +656,10 @@ void AfeAudioEngine::EncodeWakeWordData() {
 }
 
 bool AfeAudioEngine::GetWakeWordOpus(std::vector<uint8_t>& opus) {
-    if (wake_detector_ == WakeDetector::kMultiNet) {
+    if (detected_by_multinet_) {
         return custom_wake_word_->GetWakeWordOpus(opus);
     }
-    if (wake_detector_ != WakeDetector::kWakeNet) {
+    if (!UsesWakeNet()) {
         return false;
     }
     std::unique_lock<std::mutex> lock(wake_word_mutex_);

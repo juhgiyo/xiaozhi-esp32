@@ -11,6 +11,15 @@
 
 #define TAG "CustomWakeWord"
 
+#if CONFIG_EXTRA_CUSTOM_WAKE_WORD
+#include <cstring>
+
+// Replaces the function of ESP-SR that converts English text to phonemes. Its library
+// takes 600 KB, which does not fit next to the WakeNet model, so the wake words are
+// written as phonemes already. The caller frees the result.
+extern "C" char* __wrap_flite_g2p(const char* text, int) { return strdup(text); }
+#endif
+
 CustomWakeWord::CustomWakeWord()
     : wake_word_opus_() {
 }

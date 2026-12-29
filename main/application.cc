@@ -1128,12 +1128,9 @@ void Application::HandleWakeWordDetectedEvent() {
     auto wake_word = audio_service_.GetLastWakeWord();
     ESP_LOGI(TAG, "Wake word detected: %s (state: %d)", wake_word.c_str(), (int)state);
 
-    if (wake_word == kStopPhrase) {
-        if (state == kDeviceStateSpeaking) {
-            AbortSpeaking(kAbortReasonNone);
-            audio_service_.ResetDecoder();
-            protocol_->CloseAudioChannel();
-        } else if (state == kDeviceStateNotifying) {
+    // While the device talks, the stop phrase interrupts it like a wake word (below)
+    if (wake_word == kStopPhrase && state != kDeviceStateSpeaking) {
+        if (state == kDeviceStateNotifying) {
             StopNotification();
         } else {
             // There is nothing to stop. Detection turned itself off, so turn it on again

@@ -1077,7 +1077,7 @@ config CUSTOM_WAKE_WORD_DISPLAY
     help
         Greeting sent to the server after wake word detection.
         Give one for each wake word, in the same order, separated by ';'.
-        Start it with 'stop:' for a phrase that ends the conversation
+        Start it with 'stop:' for a phrase that interrupts the device
 
 config CUSTOM_WAKE_WORD_THRESHOLD
     int "Custom Wake Word Threshold (%)"

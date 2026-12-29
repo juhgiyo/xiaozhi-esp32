@@ -8,7 +8,7 @@
 #include <model_path.h>
 #include "audio_codec.h"
 
-// Reported in place of a wake word for a phrase that ends the conversation
+// Reported in place of a wake word for a phrase that interrupts the device but does not wake it
 inline constexpr char kStopPhrase[] = "<stop>";
 
 class WakeWord {

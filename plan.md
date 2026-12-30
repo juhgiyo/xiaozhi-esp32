@@ -40,5 +40,5 @@ One PR per task, against the `main` branch. Confirm that a task has landed befor
 - [x] **9. Run on the battery** (#21)
   - The board stays on without USB. Holding `PWR` turns it off while the button is still held, and a press turns it on
   - The firmware reads the charge of the battery and whether it charges
-- [x] **10. Confirm every interruption with a sound** (#23). Blocked by: 9
+- [x] **10. Confirm every interruption with a sound** (#23)
   - When `BOOT` or a phrase interrupts the bear, a short pop plays as it starts to listen. The rest of the speech is dropped, so the pop is not delayed

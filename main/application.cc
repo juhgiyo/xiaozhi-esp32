@@ -934,6 +934,9 @@ void Application::HandleToggleChatEvent() {
         SetListeningMode(mode);
     } else if (state == kDeviceStateSpeaking) {
         AbortSpeaking(kAbortReasonNone);
+        // Drop the rest of the speech, and confirm with a sound once the device listens
+        audio_service_.ResetDecoder();
+        play_popup_on_listening_ = true;
     } else if (state == kDeviceStateListening) {
         protocol_->CloseAudioChannel();
     }
@@ -1157,7 +1160,8 @@ void Application::HandleWakeWordDetectedEvent() {
             // Re-enable wake word detection as it was stopped by the detection itself
             audio_service_.EnableWakeWordDetection(true);
         } else {
-            // Play popup sound and start listening again
+            // Drop the rest of the speech, play popup sound and start listening again
+            audio_service_.ResetDecoder();
             play_popup_on_listening_ = true;
             SetListeningMode(GetDefaultListeningMode());
         }
@@ -1254,6 +1258,8 @@ void Application::HandleStateChangedEvent() {
             }
             audio_service_.EnableVoiceProcessing(false);
             audio_service_.EnableWakeWordDetection(true);
+            // An interruption may have ended the conversation instead
+            play_popup_on_listening_ = false;
             break;
         case kDeviceStateConnecting:
             display->SetStatus(Lang::Strings::CONNECTING);

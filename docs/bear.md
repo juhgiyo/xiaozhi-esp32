@@ -79,7 +79,7 @@ While the bear listens, "Stop talking" ends the conversation with a goodbye, if 
 Connect a lithium battery with a single 3.7 V cell to the battery connector of the board. Check its polarity first: plus and minus are not in the same order on all batteries. The board charges it over USB.
 
 - **Turn on:** press `PWR`.
-- **Turn off:** hold `PWR` for about 1.5 seconds. The bear goes silent and dark while you still hold the button. The power goes off when you release it. With USB connected, the board sleeps instead, until the next press.
+- **Turn off:** hold `PWR` for about 1.5 seconds. The sound and the screen go off while you still hold the button, and the power goes off when you release it. With USB connected, the board sleeps instead, until the next press. Small lights on the board can stay on then: the charging light belongs to the charger, and the firmware can only dim the power light. To check that the bear is off, say "Hey, Buddy".
 
 If you hold `PWR` to turn the bear on, that same press does not turn it off again.
 

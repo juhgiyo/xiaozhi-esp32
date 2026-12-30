@@ -268,7 +268,7 @@ private:
             xTaskCreate([](void* arg) { static_cast<CustomBoard*>(arg)->TurnOff(); }, "turn_off",
                         3072, this, 5, nullptr);
         });
-        boot_button_.OnClick([this]() {
+        auto on_click = [this]() {
             auto& app = Application::GetInstance();
             // Without this, a second click while listening ends the conversation, and one
             // right after that starts a new one
@@ -284,7 +284,13 @@ private:
                 return;
             }
             app.ToggleChatState();
-        });
+        };
+        boot_button_.OnClick(on_click);
+        // Quick clicks arrive as one double or triple click, and not as a click
+        boot_button_.OnMultipleClick(on_click, 3);
+#if !CONFIG_USE_DEVICE_AEC
+        boot_button_.OnDoubleClick(on_click);
+#endif
         boot_button_.OnLongPress([this]() {
             auto& app = Application::GetInstance();
             switch_to_main();

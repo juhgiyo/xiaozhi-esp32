@@ -8,6 +8,13 @@
 #define AUDIO_OUTPUT_SAMPLE_RATE    24000
 
 #define BOOT_BUTTON_GPIO            GPIO_NUM_0
+#define POWER_BUTTON_GPIO           GPIO_NUM_15
+
+// Pins of the IO expander
+#define SPEAKER_ENABLE_PIN          IO_EXPANDER_PIN_NUM_4
+#define POWER_LED_PIN               IO_EXPANDER_PIN_NUM_6
+#define BATTERY_ENABLE_PIN          IO_EXPANDER_PIN_NUM_5
+#define BATTERY_CHARGING_PIN        IO_EXPANDER_PIN_NUM_7  // Low while charging
 
 #define AUDIO_I2S_GPIO_MCLK         GPIO_NUM_10
 #define AUDIO_I2S_GPIO_BCLK         GPIO_NUM_11

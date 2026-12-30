@@ -14,6 +14,8 @@
 #include <esp_lcd_panel_io.h>
 #include <esp_lcd_panel_ops.h>
 #include <esp_timer.h>
+#include <esp_sleep.h>
+#include <driver/rtc_io.h>
 #include "esp32_camera.h"
 
 #include "esp_lcd_panel_vendor.h"
@@ -70,12 +72,17 @@ private:
     static constexpr int64_t kRepeatedClickUs = 1000 * 1000;
 
     Button boot_button_;
+    Button power_button_;
+    bool power_button_released_ = false;
+    bool turning_off_ = false;
+    int logged_battery_level_ = -1;
+    bool logged_charging_ = false;
     i2c_master_bus_handle_t i2c_bus_;
     LcdDisplay* display_;
     int64_t last_boot_click_us_ = -kRepeatedClickUs;
     Esp32Camera* camera_;
     esp_io_expander_handle_t io_expander = NULL;
-    CustomBacklight *backlight_;
+    CustomBacklight *backlight_ = nullptr;
 
     void InitializeI2c() {
         // Initialize I2C peripheral
@@ -92,6 +99,13 @@ private:
     {
 
         custom_io_expander_new_i2c_ch32v003(i2c_bus_, BSP_IO_EXPANDER_I2C_ADDRESS, &io_expander);
+
+        // Keep the battery switched on. Without this, the board turns off when PWR is released
+        esp_io_expander_set_dir(io_expander, BATTERY_ENABLE_PIN, IO_EXPANDER_OUTPUT);
+        esp_io_expander_set_level(io_expander, BATTERY_ENABLE_PIN, 1);
+        // The driver makes all pins outputs
+        esp_io_expander_set_dir(io_expander, BATTERY_CHARGING_PIN, IO_EXPANDER_INPUT);
+
         esp_io_expander_set_dir(io_expander, IO_EXPANDER_PIN_NUM_0 | IO_EXPANDER_PIN_NUM_1 | IO_EXPANDER_PIN_NUM_4 |  IO_EXPANDER_PIN_NUM_6, IO_EXPANDER_OUTPUT);
 
         esp_io_expander_set_level(io_expander, IO_EXPANDER_PIN_NUM_0 | IO_EXPANDER_PIN_NUM_1 , 1);
@@ -185,7 +199,75 @@ private:
         backlight_->RestoreBrightness();   
     }
 
+    // Voltage of the battery in mV, or 0 if it cannot be read
+    int ReadBatteryMillivolts() {
+        constexpr int kSamples = 4;
+        int sum = 0;
+        for (int i = 0; i < kSamples; i++) {
+            uint16_t raw = 0;
+            if (custom_io_expander_get_adc(io_expander, &raw) != ESP_OK) {
+                return 0;
+            }
+            sum += raw;
+        }
+        // 10 bits at 3.3 V, behind a divider of 200K and 100K
+        return sum * 3300 * 3 / (1023 * kSamples);
+    }
+
+    static int MillivoltsToPercent(int mv) {
+        // Typical discharge curve of a lithium cell
+        static constexpr struct {
+            int mv;
+            int percent;
+        } kCurve[] = {{3300, 0}, {3600, 10}, {3700, 25}, {3800, 50}, {3950, 75}, {4150, 100}};
+        if (mv <= kCurve[0].mv) {
+            return 0;
+        }
+        for (size_t i = 1; i < sizeof(kCurve) / sizeof(kCurve[0]); i++) {
+            if (mv < kCurve[i].mv) {
+                const auto& low = kCurve[i - 1];
+                const auto& high = kCurve[i];
+                return low.percent +
+                       (mv - low.mv) * (high.percent - low.percent) / (high.mv - low.mv);
+            }
+        }
+        return 100;
+    }
+
+    void TurnOff() {
+        ESP_LOGI(TAG, "Turning off");
+        // Go silent and dark at once, while the button is still held
+        esp_io_expander_set_level(
+            io_expander, SPEAKER_ENABLE_PIN | POWER_LED_PIN | BATTERY_ENABLE_PIN, 0);
+        if (backlight_ != nullptr) {
+            backlight_->SetBrightness(0);
+        }
+        // The held button itself feeds the board from the battery, so the power goes at the
+        // release. With USB power, the board sleeps until the next press instead.
+        int released_ms = 0;
+        while (released_ms < 1000) {
+            vTaskDelay(pdMS_TO_TICKS(50));
+            released_ms = gpio_get_level(POWER_BUTTON_GPIO) == 1 ? released_ms + 50 : 0;
+        }
+        rtc_gpio_pullup_en(POWER_BUTTON_GPIO);
+        rtc_gpio_pulldown_dis(POWER_BUTTON_GPIO);
+        esp_sleep_enable_ext1_wakeup(1ULL << POWER_BUTTON_GPIO, ESP_EXT1_WAKEUP_ANY_LOW);
+        esp_deep_sleep_start();
+    }
+
     void InitializeButtons() {
+        // The press that turned the board on may still be held. It must not turn the board off
+        power_button_released_ = gpio_get_level(POWER_BUTTON_GPIO) == 1;
+        power_button_.OnPressUp([this]() { power_button_released_ = true; });
+        power_button_.OnLongPress([this]() {
+            if (!power_button_released_ || turning_off_) {
+                return;
+            }
+            turning_off_ = true;
+            // This callback runs in the timer task and must not wait
+            xTaskCreate([](void* arg) { static_cast<CustomBoard*>(arg)->TurnOff(); }, "turn_off",
+                        3072, this, 5, nullptr);
+        });
         auto on_click = [this]() {
             auto& app = Application::GetInstance();
             // Without this, a second click while listening ends the conversation, and one
@@ -261,7 +343,8 @@ private:
     }
 public:
     CustomBoard() :
-        boot_button_(BOOT_BUTTON_GPIO) {
+        boot_button_(BOOT_BUTTON_GPIO),
+        power_button_(POWER_BUTTON_GPIO) {
         InitializeI2c();
         Initialize_Expander();
         InitializeSpi();
@@ -299,6 +382,24 @@ public:
     
     virtual Camera* GetCamera() override {
         return camera_;
+    }
+
+    virtual bool GetBatteryLevel(int& level, bool& charging, bool& discharging) override {
+        int mv = ReadBatteryMillivolts();
+        uint32_t pins = 0;
+        if (mv < 2500 ||
+            esp_io_expander_get_level(io_expander, BATTERY_CHARGING_PIN, &pins) != ESP_OK) {
+            return false;  // No battery
+        }
+        level = MillivoltsToPercent(mv);
+        charging = (pins & BATTERY_CHARGING_PIN) == 0;
+        discharging = !charging;
+        if (abs(level - logged_battery_level_) >= 5 || charging != logged_charging_) {
+            logged_battery_level_ = level;
+            logged_charging_ = charging;
+            ESP_LOGI(TAG, "Battery: %d mV, %d%%%s", mv, level, charging ? ", charging" : "");
+        }
+        return true;
     }
 };
 

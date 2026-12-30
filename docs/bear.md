@@ -70,6 +70,8 @@ So that the server answers the wake word with a quick greeting, add `;Hey Buddy;
 
 While the bear talks, "Hey, Buddy", "Hey JP", "Stop talking", "Hey, listen", or "Hey, stop" makes it stop and listen. The bear has to hear these over its own voice: at volume 85, about every second try worked. Pressing `BOOT` is the dependable way.
 
+While the bear listens, `BOOT` ends the conversation. A second click within one second is ignored, because a printed button can register twice. If the bear does not start and its log says `waiting for download`, something holds `BOOT` down, such as a printed button that sticks.
+
 While the bear listens, "Stop talking" ends the conversation with a goodbye, if `exit_commands` in `Params Management` contains `stop talking`. So to end a conversation while the bear talks, say it twice: once to interrupt, and again when the bear listens. "Stop talking", "Hey, listen", and "Hey, stop" do not wake the bear. If the server uses the speech recognition of OpenAI, also add `stop talking` to its words to expect. Without that, it missed the quiet phrase in 3 of 5 tries.
 
 ## Change the wake words

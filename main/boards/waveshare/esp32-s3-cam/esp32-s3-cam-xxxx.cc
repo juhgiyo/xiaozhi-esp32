@@ -66,9 +66,13 @@ protected:
 
 class CustomBoard : public WifiBoard {
 private:
+    // A second click this soon is a mistake, such as a bouncing button of the case
+    static constexpr int64_t kRepeatedClickUs = 1000 * 1000;
+
     Button boot_button_;
     i2c_master_bus_handle_t i2c_bus_;
     LcdDisplay* display_;
+    int64_t last_boot_click_us_ = -kRepeatedClickUs;
     Esp32Camera* camera_;
     esp_io_expander_handle_t io_expander = NULL;
     CustomBacklight *backlight_;
@@ -182,14 +186,29 @@ private:
     }
 
     void InitializeButtons() {
-        boot_button_.OnClick([this]() {
+        auto on_click = [this]() {
             auto& app = Application::GetInstance();
+            // Without this, a second click while listening ends the conversation, and one
+            // right after that starts a new one
+            int64_t now = esp_timer_get_time();
+            bool repeated = now - last_boot_click_us_ < kRepeatedClickUs;
+            last_boot_click_us_ = now;
+            if (repeated) {
+                ESP_LOGI(TAG, "Ignoring a repeated click");
+                return;
+            }
             if (app.GetDeviceState() == kDeviceStateStarting) {
                 EnterWifiConfigMode();
                 return;
             }
             app.ToggleChatState();
-        });
+        };
+        boot_button_.OnClick(on_click);
+        // Quick clicks arrive as one double or triple click, and not as a click
+        boot_button_.OnMultipleClick(on_click, 3);
+#if !CONFIG_USE_DEVICE_AEC
+        boot_button_.OnDoubleClick(on_click);
+#endif
         boot_button_.OnLongPress([this]() {
             auto& app = Application::GetInstance();
             switch_to_main();

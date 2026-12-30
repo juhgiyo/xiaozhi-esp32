@@ -35,3 +35,5 @@ One PR per task, against the `main` branch. Confirm that a task has landed befor
   - The bear hears about every second phrase over its own voice, with an echo cancellation that keeps more of the speech (`CONFIG_AEC_KEEP_SPEECH`)
   - "Hey, listen" and "Hey, stop" also interrupt the bear, and do nothing else
   - `bear.sh` builds the phrases into the bear and the cat, and `WAKE_WORD` replaces them
+- [x] **8. Ignore a repeated click of `BOOT`** (#19)
+  - A click within one second of the previous one does nothing, because a printed button can register twice. While the bear listens, that ended the conversation and started a new one

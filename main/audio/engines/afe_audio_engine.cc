@@ -139,8 +139,14 @@ bool AfeAudioEngine::Initialize(AudioCodec* codec, int frame_duration_ms,
     }
 
     afe_config->aec_init = codec_->input_reference();
+#if CONFIG_AEC_KEEP_SPEECH
+    afe_config->aec_mode = AEC_MODE_SR_HIGH_PERF;
+    afe_config->aec_nlp_level = AEC_NLP_LEVEL_NORMAL;
+#else
     afe_config->aec_mode = AEC_MODE_FD_LOW_COST;
     afe_config->aec_nlp_level = AEC_NLP_LEVEL_VERYAGGR;
+#endif
+    afe_config->afe_linear_gain = CONFIG_AFE_OUTPUT_GAIN;
     afe_config->ns_init = false;
     afe_config->vad_init = kUseAfeForVoiceProcessing;
     afe_config->vad_mode = VAD_MODE_0;

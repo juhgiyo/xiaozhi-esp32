@@ -1079,6 +1079,20 @@ config CUSTOM_WAKE_WORD_DISPLAY
         Give one for each wake word, in the same order, separated by ';'.
         Start it with 'stop:' for a phrase that interrupts the device
 
+config AEC_KEEP_SPEECH
+    bool "Remove less echo, to hear phrases while the device talks"
+    default n
+    depends on USE_AFE_WAKE_WORD || USE_CUSTOM_WAKE_WORD
+    help
+        The normal echo cancellation also removes most of what the user says while
+        the device talks. This one is made for speech recognition. It leaves more
+        echo, and needs more processor time.
+
+config AFE_OUTPUT_GAIN
+    int "Amplify the microphone after the echo cancellation"
+    default 1
+    range 1 10
+
 config CUSTOM_WAKE_WORD_THRESHOLD
     int "Custom Wake Word Threshold (%)"
     default 20
@@ -1086,6 +1100,7 @@ config CUSTOM_WAKE_WORD_THRESHOLD
     depends on USE_CUSTOM_WAKE_WORD || EXTRA_CUSTOM_WAKE_WORD
     help
         Custom Wake Word Threshold, range 1-99, the smaller the more sensitive, default 20
+        Phrases with 'stop:' need only half of it, because they cannot wake the device
 
 config SEND_WAKE_WORD_DATA
     bool "Send Wake Word Data"

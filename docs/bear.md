@@ -68,7 +68,7 @@ So that the server answers the wake word with a quick greeting, add `;Hey Buddy;
 
 ### Interrupt the bear
 
-While the bear talks, "Hey, Buddy", "Hey JP", "Stop talking", "Hey, listen", or "Hey, stop" makes it stop and listen. The bear hears these badly over its own voice: at volume 85, about 1 try in 5 worked, and fewer with "Hey, listen". A lower volume may help. Pressing `BOOT` is the dependable way.
+While the bear talks, "Hey, Buddy", "Hey JP", "Stop talking", "Hey, listen", or "Hey, stop" makes it stop and listen. The bear has to hear these over its own voice: at volume 85, about every second try worked. Pressing `BOOT` is the dependable way.
 
 While the bear listens, "Stop talking" ends the conversation with a goodbye, if `exit_commands` in `Params Management` contains `stop talking`. So to end a conversation while the bear talks, say it twice: once to interrupt, and again when the bear listens. "Stop talking", "Hey, listen", and "Hey, stop" do not wake the bear. If the server uses the speech recognition of OpenAI, also add `stop talking` to its words to expect. Without that, it missed the quiet phrase in 3 of 5 tries.
 
@@ -80,7 +80,7 @@ While the bear listens, "Stop talking" ends the conversation with a goodbye, if 
 WAKE_WORD=wn10_en_heybuddy ./scripts/bear.sh build http://192.168.1.20:8002/xiaozhi/ota/
 ```
 
-The default in `scripts/bear.sh` shows how to add phrases. Each one is written as phonemes of the speech model MultiNet7, followed by `=` and its text. A text that starts with `stop:` interrupts the bear while it talks, but does not wake it. The number after `@` is the threshold: a lower one hears the phrase more often, but also wakes the bear by mistake more often.
+The default in `scripts/bear.sh` shows how to add phrases. Each one is written as phonemes of the speech model MultiNet7, followed by `=` and its text. A text that starts with `stop:` interrupts the bear while it talks, but does not wake it, so the bear accepts it with half of the threshold. The number after `@` is the threshold: a lower one hears the phrase more often, but also wakes the bear by mistake more often.
 
 Test every new phrase on the device, and also check that the others still work. With the two phrases that start with "Hey" added, "Hey JP" still woke the bear as often, but the model was a little less sure of it. So keep the list short.
 

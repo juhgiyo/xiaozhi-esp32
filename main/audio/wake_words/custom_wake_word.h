@@ -53,6 +53,8 @@ private:
     std::string language_ = "cn";
     int duration_ = 3000;
     float threshold_ = 0.2;
+    // Stop phrases cannot wake the device, so a mistake costs less
+    static constexpr float kStopThresholdFactor = 0.5f;
     std::deque<Command> commands_;
  
     std::function<void(const std::string& wake_word)> wake_word_detected_callback_;

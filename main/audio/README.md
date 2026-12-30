@@ -30,7 +30,8 @@ wake-word detection and startup errors suppress the hint; subsequent idle transi
 do not repeat it.
 
 The AFE configuration currently uses `FD_LOW_COST` AEC with
-`AEC_NLP_LEVEL_VERYAGGR`. WebRTC/NSNet noise suppression is intentionally
+`AEC_NLP_LEVEL_VERYAGGR`. `CONFIG_AEC_KEEP_SPEECH` selects `SR_HIGH_PERF` instead,
+which hears phrases better while the device talks. WebRTC/NSNet noise suppression is intentionally
 disabled because the project does not ship an NSNet model.
 
 When wake-word audio upload is enabled, the most recent two seconds of PCM are

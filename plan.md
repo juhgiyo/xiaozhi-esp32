@@ -31,6 +31,7 @@ One PR per task, against the `main` branch. Confirm that a task has landed befor
   - `bear.sh build <address> cat` builds it, and the web installer asks for the case
 - [x] **7. Add the wake words "Hey JP" and "Stop talking"** (#14)
   - A second speech model listens for these phrases, next to the model of "Hey, Buddy". One model for all of them missed "Hey, Buddy"
-  - While the bear talks, "Stop talking" makes it listen, like the wake words. The server does not hear the microphone then. While the bear listens, the server ends the conversation. Hearing any phrase over the voice of the bear stays unreliable
+  - While the bear talks, "Stop talking" makes it listen, like the wake words. The server does not hear the microphone then. While the bear listens, the server ends the conversation
+  - The bear hears about every second phrase over its own voice, with an echo cancellation that keeps more of the speech (`CONFIG_AEC_KEEP_SPEECH`)
   - "Hey, listen" and "Hey, stop" also interrupt the bear, and do nothing else
   - `bear.sh` builds the phrases into the bear and the cat, and `WAKE_WORD` replaces them

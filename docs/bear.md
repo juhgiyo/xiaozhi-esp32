@@ -68,7 +68,7 @@ So that the server answers the wake word with a quick greeting, add `;Hey Buddy;
 
 ### Interrupt the bear
 
-While the bear talks, "Hey, Buddy", "Hey JP", "Stop talking", "Hey, listen", or "Hey, stop" makes it stop and listen. The bear has to hear these over its own voice: at volume 85, about every second try worked. Pressing `BOOT` is the dependable way.
+While the bear talks, "Hey, Buddy", "Hey JP", "Stop talking", "Hey, listen", or "Hey, stop" makes it stop and listen. The bear has to hear these over its own voice: at volume 85, about every second try worked. Pressing `BOOT` is the dependable way. A short pop confirms each interruption, and then the bear listens.
 
 While the bear listens, `BOOT` ends the conversation. A second click within one second is ignored, because a printed button can register twice. If the bear does not start and its log says `waiting for download`, something holds `BOOT` down, such as a printed button that sticks.
 

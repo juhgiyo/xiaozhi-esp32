@@ -37,3 +37,6 @@ One PR per task, against the `main` branch. Confirm that a task has landed befor
   - `bear.sh` builds the phrases into the bear and the cat, and `WAKE_WORD` replaces them
 - [x] **8. Ignore a repeated click of `BOOT`** (#19)
   - A click within one second of the previous one does nothing, because a printed button can register twice. While the bear listens, that ended the conversation and started a new one
+- [x] **9. Run on the battery** (#21)
+  - The board stays on without USB. Holding `PWR` turns it off while the button is still held, and a press turns it on
+  - The firmware reads the charge of the battery and whether it charges

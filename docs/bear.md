@@ -74,6 +74,17 @@ While the bear listens, `BOOT` ends the conversation. A second click within one 
 
 While the bear listens, "Stop talking" ends the conversation with a goodbye, if `exit_commands` in `Params Management` contains `stop talking`. So to end a conversation while the bear talks, say it twice: once to interrupt, and again when the bear listens. "Stop talking", "Hey, listen", and "Hey, stop" do not wake the bear. If the server uses the speech recognition of OpenAI, also add `stop talking` to its words to expect. Without that, it missed the quiet phrase in 3 of 5 tries.
 
+## Use a battery
+
+Connect a lithium battery with a single 3.7 V cell to the battery connector of the board. Check its polarity first: plus and minus are not in the same order on all batteries. The board charges it over USB.
+
+- **Turn on:** press `PWR`.
+- **Turn off:** hold `PWR` for about 1.5 seconds. The bear goes silent and dark while you still hold the button. The power goes off when you release it. With USB connected, the board sleeps instead, until the next press.
+
+If you hold `PWR` to turn the bear on, that same press does not turn it off again.
+
+**Check the charging current before you choose a battery.** It is set by the resistor R44, and the documents of Waveshare disagree about its value: 820K since V1.1, but 160K in the schematic. By an estimate from the datasheet of a similar charger, that is about 0.2 A or 1 A. So use a battery that accepts at least 1 A, or measure the current. For most batteries, that means 2000 mAh or more. Stay close during the first full charge, and stop if the battery gets more than slightly warm or swells.
+
 ## Change the wake words
 
 `WAKE_WORD` replaces all the phrases for one build. For example, with "Hey, Buddy" only:
@@ -158,6 +169,13 @@ To check it, hold up something with text and ask "What does this say, and is it 
 - Waveshare 1.83-inch Touch LCD Module, 240×284, screen chip ST7789P, touch chip CST816D
 - Board folder `main/boards/waveshare/esp32-s3-cam`, variants `esp32-s3-cam-1.83-bear` and `esp32-s3-cam-1.83-cat`
 - The sound goes through `BoxAudioCodec` (ES8311 for the speaker, ES7210 for the microphones)
+
+### Battery
+
+- The IO expander (CH32V003) controls the power. Its pin 5 keeps the battery switched on, pin 7 is low while charging, and its ADC reads a third of the battery voltage
+- `PWR` is on GPIO 15. While it is held, it feeds the board from the battery directly, so the power can only go off at the release
+- The charge in percent is estimated from the voltage, so it is only approximate, and too high while charging
+- A reset within a window of about 10 ms, 0.2 s after the start, can leave the I2C bus blocked, and the firmware then crashes at the start. Once, the restart after the crash was enough. In other tests, the bus stayed blocked over several restarts. This was seen only with resets over USB. Releasing the bus with clock pulses did not help. `esptool --after watchdog-reset chip-id` got the board running again
 
 ### Case
 

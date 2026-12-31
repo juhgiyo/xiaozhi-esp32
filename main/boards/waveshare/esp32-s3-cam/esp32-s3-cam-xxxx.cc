@@ -330,8 +330,14 @@ private:
             .ledc_timer = LEDC_TIMER_0,
             .ledc_channel = LEDC_CHANNEL_0,
 
+#if CONFIG_CAMERA_LARGE_PHOTOS
+            // The camera compresses the photo, because two raw ones of this size do not fit
+            .pixel_format = PIXFORMAT_JPEG,
+            .frame_size = FRAMESIZE_VGA,
+#else
             .pixel_format = PIXFORMAT_RGB565,
             .frame_size = FRAMESIZE_QVGA,
+#endif
             .jpeg_quality = 12,
             .fb_count = 2,
             .fb_location = CAMERA_FB_IN_PSRAM,

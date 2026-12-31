@@ -152,6 +152,8 @@ Then build and install again. The status line and caption use the same color.
 
 When someone asks the bear to look at something, it sends a photo to your server, and the server sends it to the vision model of the agent. That model needs an API key.
 
+The photos have 640x480 pixels (`CONFIG_CAMERA_LARGE_PHOTOS`). The camera compresses them itself, because raw photos of this size leave no memory for the wake words. Hold things still, in good light, and large in the picture.
+
 The direction of the picture depends on how the camera sits in the case:
 
 - **Bear:** the picture is upright with the camera the normal way up, as tested on the first device without the case. If you hang the camera upside down in the case, set `camera_hmirror` to `true` and `camera_vflip` to `false`

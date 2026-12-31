@@ -30,6 +30,9 @@ static constexpr bool kConfiguredVFlip = false;
 #endif
 #endif
 
+// More than the frames that can wait in the buffers of any board
+static constexpr int kMaxCaptureAttempts = 4;
+
 Esp32Camera::Esp32Camera(const camera_config_t& config) {
     esp_err_t err = esp_camera_init(&config);
     if (err != ESP_OK) {
@@ -82,8 +85,9 @@ bool Esp32Camera::Capture() {
         return false;
     }
 
-    // Get the latest frame, discard old frames for real-time performance
-    for (int i = 0; i < 2; i++) {
+    // The buffers can hold frames from long ago, even from startup. Skip those that began before now
+    const int64_t requested_at = esp_timer_get_time();
+    for (int i = 0; i < kMaxCaptureAttempts; i++) {
         if (current_fb_) {
             esp_camera_fb_return(current_fb_);
         }
@@ -91,6 +95,10 @@ bool Esp32Camera::Capture() {
         if (!current_fb_) {
             ESP_LOGE(TAG, "Camera capture failed");
             return false;
+        }
+        const auto& began = current_fb_->timestamp;
+        if (began.tv_sec * 1000000LL + began.tv_usec >= requested_at) {
+            break;
         }
     }
 
@@ -140,15 +148,37 @@ bool Esp32Camera::Capture() {
             }
         }
     } else if (current_fb_->format == PIXFORMAT_JPEG) {
-        // JPEG format preview usually requires decoding, skip preview display for now, just log
-        ESP_LOGW(TAG, "JPEG capture success, len=%zu, but not supported for preview",
-                 current_fb_->len);
+        ShowJpegPreview();
     }
 
     ESP_LOGI(TAG, "Captured frame: %dx%d, len=%zu, format=%d", current_fb_->width,
              current_fb_->height, current_fb_->len, current_fb_->format);
 
     return true;
+}
+
+void Esp32Camera::ShowJpegPreview() {
+    auto display = Board::GetInstance().GetDisplay();
+    if (display == nullptr) {
+        return;
+    }
+    // Half the size is enough for the screen
+    const size_t width = current_fb_->width / 2;
+    const size_t height = current_fb_->height / 2;
+    const size_t size = width * height * 2;
+    auto data = (uint8_t*)heap_caps_malloc(size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (data == nullptr) {
+        ESP_LOGW(TAG, "No memory for the preview");
+        return;
+    }
+    if (!jpg2rgb565_bounded(current_fb_->buf, current_fb_->len, data, size, JPG_SCALE_2X)) {
+        ESP_LOGW(TAG, "Failed to decode the preview");
+        heap_caps_free(data);
+        return;
+    }
+    display->SetPreviewImage(std::make_unique<LvglAllocatedImage>(data, size, width, height,
+                                                                  width * 2,
+                                                                  LV_COLOR_FORMAT_RGB565));
 }
 
 bool Esp32Camera::SetHMirror(bool enabled) {
@@ -232,7 +262,18 @@ std::expected<std::string, std::string> Esp32Camera::Explain(const std::string& 
     int64_t start_time = esp_timer_get_time();
     uint8_t* jpeg_data = nullptr;
     size_t jpeg_size = 0;
-    bool ok = image_to_jpeg(jpeg_src_buf, jpeg_src_len, w, h, enc_fmt, 80, &jpeg_data, &jpeg_size);
+    bool ok;
+    if (current_fb_->format == PIXFORMAT_JPEG) {
+        // The camera already compressed it. Copy it, so that both cases free the same way
+        jpeg_data = (uint8_t*)heap_caps_malloc(jpeg_src_len, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        jpeg_size = jpeg_src_len;
+        ok = jpeg_data != nullptr;
+        if (ok) {
+            memcpy(jpeg_data, jpeg_src_buf, jpeg_size);
+        }
+    } else {
+        ok = image_to_jpeg(jpeg_src_buf, jpeg_src_len, w, h, enc_fmt, 80, &jpeg_data, &jpeg_size);
+    }
     ESP_LOGI(TAG, "JPEG encoding time: %ld ms", int((esp_timer_get_time() - start_time) / 1000));
     if (!ok || jpeg_data == nullptr || jpeg_size == 0) {
         free(jpeg_data);

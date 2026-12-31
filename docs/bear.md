@@ -97,6 +97,8 @@ The default in `scripts/bear.sh` shows how to add phrases. Each one is written a
 
 Test every new phrase on the device, and also check that the others still work. With the two phrases that start with "Hey" added, "Hey JP" still woke the bear as often, but the model was a little less sure of it. So keep the list short.
 
+The number after `@` is the score in percent that a phrase needs to wake the bear. With 7, "Hey JP" was heard in 48 of 56 recordings by American, British, Indian, and Korean voices, and with 10 in 41. With 5, similar words such as "Hey, JB" woke it more often. The log shows the score of each phrase as `prob`.
+
 ## Install from a web page
 
 The folder `web-installer` is a page that installs the firmware over USB, without ESP-IDF. It needs Chrome or Edge on a computer.

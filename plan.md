@@ -15,8 +15,7 @@ One PR per task, against the `main` branch. Confirm that a task has landed befor
 - [x] **2. Animated bear faces on the screen** (#2)
   - One looping animation for each of the 21 emotions that the server sends, in the style of the bear case: a background that matches the sunflower yellow filament, dark brown eyes and nose, coral cheeks.
   - The build adds the faces and the matching colors of the status line and caption
-- [ ] **3. Future: tap-to-talk on the touch screen** (#3). Blocked by: 4
-  - A tap starts listening, or stops the bear while it talks. Reuse the CST816 touch driver of the sister board `esp32-s3-touch-lcd-1.83`
+- **3. Dropped: tap-to-talk on the touch screen** (#3). `BOOT` and the phrases interrupt the bear well enough
 - [ ] **4. Test the firmware on the device** (#7)
   - Tasks 1, 2, and 6 are implemented, but nothing has run on the device yet
   - Installation, Wi-Fi setup, wake word, conversation, camera direction, and loudness

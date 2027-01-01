@@ -1211,6 +1211,14 @@ config USE_CAT_FACES
     help
         Like the bear faces, but for the orange cat.
 
+config CAMERA_LARGE_PHOTOS
+    bool "Take photos of 640x480 instead of 320x240"
+    default n
+    depends on BOARD_TYPE_WAVESHARE_ESP32_S3_CAM_XXXX
+    help
+        Shows the vision model more detail. The camera must be able to compress to JPEG,
+        like the OV3660, because raw photos of this size do not fit in the memory.
+
 menu "Camera Configuration"
     depends on !IDF_TARGET_ESP32
 

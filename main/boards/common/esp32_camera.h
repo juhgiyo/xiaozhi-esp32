@@ -29,6 +29,8 @@ private:
     uint8_t* encode_buf_ = nullptr;  // Buffer for JPEG encoding (with optional byte swap)
     size_t encode_buf_size_ = 0;
 
+    void ShowJpegPreview();
+
 public:
     Esp32Camera(const camera_config_t& config);
     ~Esp32Camera();

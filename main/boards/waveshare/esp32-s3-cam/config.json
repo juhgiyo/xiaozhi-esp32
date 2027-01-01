@@ -64,6 +64,7 @@
             "CONFIG_MAX_OUTPUT_VOLUME=100",
             "CONFIG_AEC_KEEP_SPEECH=y",
             "CONFIG_AFE_OUTPUT_GAIN=4",
+            "CONFIG_CAMERA_LARGE_PHOTOS=y",
             "CONFIG_USE_BEAR_FACES=y"
         ]
     },
@@ -80,6 +81,7 @@
             "CONFIG_MAX_OUTPUT_VOLUME=60",
             "CONFIG_AEC_KEEP_SPEECH=y",
             "CONFIG_AFE_OUTPUT_GAIN=4",
+            "CONFIG_CAMERA_LARGE_PHOTOS=y",
             "CONFIG_USE_CAT_FACES=y"
         ]
     }

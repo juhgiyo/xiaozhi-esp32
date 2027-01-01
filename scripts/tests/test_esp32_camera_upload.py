@@ -50,11 +50,17 @@ struct Frame {
 };
 static const std::string jpeg("\xff\xd8\0\xff\xd9", 5);
 static uint8_t* jpeg_allocation;
-bool image_to_jpeg(uint8_t*, size_t, uint16_t, uint16_t, int, int,
-                   uint8_t** output, size_t* size) {
+enum { MALLOC_CAP_SPIRAM = 1, MALLOC_CAP_8BIT = 2 };
+void* heap_caps_malloc(size_t size, int) {
     assert(!jpeg_allocation);
-    jpeg_allocation = static_cast<uint8_t*>(std::malloc(jpeg.size()));
+    jpeg_allocation = static_cast<uint8_t*>(std::malloc(size));
     assert(jpeg_allocation);
+    return jpeg_allocation;
+}
+bool image_to_jpeg(uint8_t*, size_t, uint16_t, uint16_t, int format, int,
+                   uint8_t** output, size_t* size) {
+    assert(format != V4L2_PIX_FMT_JPEG);  // A JPEG of the camera is sent as it is
+    heap_caps_malloc(jpeg.size(), 0);
     std::memcpy(jpeg_allocation, jpeg.data(), jpeg.size());
     *output = jpeg_allocation;
     *size = jpeg.size();
@@ -129,29 +135,34 @@ public:
 // @METHODS@
 #undef free
 int main() {
-    Frame frame{nullptr, 0};
-    Esp32Camera camera{&frame};
-    for (Mode mode : {Mode::Full, Mode::Partial}) {
-        state = {}; state.mode = mode;
-        auto result = camera.Explain("look");
-        assert(result && *result == "explained");
-        assert(state.url == camera.explain_url_);
-        assert(state.headers.at("Authorization") == "Bearer legacy-token");
-        assert(state.headers.at("Device-Id") == "device-id");
-        assert(state.headers.at("Client-Id") == "client-id");
-        assert(state.headers.at("Content-Length") == std::to_string(state.body.size()));
-        assert(!state.headers.contains("Transfer-Encoding"));
-        assert(state.body.find("\r\n\r\nlook\r\n") != std::string::npos);
-        assert(state.body.find(jpeg) != std::string::npos);
-        assert(state.body.ends_with("\r\n------ESP32_CAMERA_BOUNDARY--\r\n"));
-        assert(state.closes == 1 && state.status_reads == 1 && !jpeg_allocation);
-    }
-    for (Mode mode : {Mode::Oversized, Mode::Zero, Mode::Negative, Mode::Failure}) {
-        state = {}; state.mode = mode;
-        auto result = camera.Explain("look");
-        assert(!result && result.error() == "Failed to upload photo");
-        assert(state.writes == 1 && state.closes == 1 && state.status_reads == 0);
-        assert(!jpeg_allocation);
+    std::string camera_jpeg = jpeg;
+    Frame raw{nullptr, 0};
+    raw.format = PIXFORMAT_RGB565;
+    Frame compressed{reinterpret_cast<uint8_t*>(camera_jpeg.data()), camera_jpeg.size()};
+    for (Frame frame : {raw, compressed}) {
+        Esp32Camera camera{&frame};
+        for (Mode mode : {Mode::Full, Mode::Partial}) {
+            state = {}; state.mode = mode;
+            auto result = camera.Explain("look");
+            assert(result && *result == "explained");
+            assert(state.url == camera.explain_url_);
+            assert(state.headers.at("Authorization") == "Bearer legacy-token");
+            assert(state.headers.at("Device-Id") == "device-id");
+            assert(state.headers.at("Client-Id") == "client-id");
+            assert(state.headers.at("Content-Length") == std::to_string(state.body.size()));
+            assert(!state.headers.contains("Transfer-Encoding"));
+            assert(state.body.find("\r\n\r\nlook\r\n") != std::string::npos);
+            assert(state.body.find(jpeg) != std::string::npos);
+            assert(state.body.ends_with("\r\n------ESP32_CAMERA_BOUNDARY--\r\n"));
+            assert(state.closes == 1 && state.status_reads == 1 && !jpeg_allocation);
+        }
+        for (Mode mode : {Mode::Oversized, Mode::Zero, Mode::Negative, Mode::Failure}) {
+            state = {}; state.mode = mode;
+            auto result = camera.Explain("look");
+            assert(!result && result.error() == "Failed to upload photo");
+            assert(state.writes == 1 && state.closes == 1 && state.status_reads == 0);
+            assert(!jpeg_allocation);
+        }
     }
 }
 '''.replace("// @METHODS@", methods)

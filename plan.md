@@ -43,3 +43,6 @@ One PR per task, against the `main` branch. Confirm that a task has landed befor
   - When `BOOT` or a phrase interrupts the bear, a short pop plays as it starts to listen. The rest of the speech is dropped, so the pop is not delayed
 - [x] **11. Hear "Hey JP" better** (#26)
   - The phrase needs a score of 7 percent instead of 10, because accented voices often got a little less than 10. The limit of the phrases that only interrupt the bear stays at 5
+- [x] **12. Take larger and up-to-date photos** (#28)
+  - The bear and the cat take photos of 640x480 instead of 320x240. The camera compresses them, so they need less memory than before
+  - The first photo after startup was taken at startup. The camera code now skips every picture from before the request

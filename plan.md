@@ -46,3 +46,6 @@ One PR per task, against the `main` branch. Confirm that a task has landed befor
 - [x] **12. Take larger and up-to-date photos** (#28)
   - The bear and the cat take photos of 640x480 instead of 320x240. The camera compresses them, so they need less memory than before
   - The first photo after startup was taken at startup. The camera code now skips every picture from before the request
+- [ ] **13. Ask for reminders and start the conversation** (#30). Blocked by: juhgiyo/xiaozhi-esp32-server#43
+  - The server stores chores, events, and alarms. The bear asks it every minute what comes next, and starts the conversation at that time. The whole plan is in `docs/reminders.md` of the server repository
+  - Alarms also ring without the server, and never above the volume limit

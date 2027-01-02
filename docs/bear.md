@@ -74,6 +74,17 @@ While the bear listens, `BOOT` ends the conversation. A second click within one 
 
 While the bear listens, "Stop talking" ends the conversation with a goodbye, if `exit_commands` in `Params Management` contains `stop talking`. So to end a conversation while the bear talks, say it twice: once to interrupt, and again when the bear listens. "Stop talking", "Hey, listen", and "Hey, stop" do not wake the bear. If the server uses the speech recognition of OpenAI, also add `stop talking` to its words to expect. Without that, it missed the quiet phrase in 3 of 5 tries.
 
+### Reminders
+
+Add chores, events, and alarms on the Reminders page of the console. The bear and the cat ask the server every minute what comes next, so a change arrives within about a minute. They need a server with the `reminders` address in its OTA answer, and the option `USE_REMINDERS` in the firmware, which `bear.sh` turns on.
+
+- **Chores and events** start with a short chime at the current volume. Then the bear speaks and listens.
+- **Alarms** ring for about 10 seconds first, at volume 70 or louder, but never above the limit of the build. Then the bear speaks.
+- **Turn off a ringing alarm:** press `BOOT`, or say "Stop talking". "Hey, Buddy" turns it off and starts a conversation.
+- **Without the server**, an alarm of the next 24 hours still rings, for about 30 seconds and without speech. The bear must have stayed on, because it forgets the alarms when it turns off.
+
+The bear cannot ring while it is turned off with `PWR`.
+
 ## Use a battery
 
 Connect a lithium battery with a single 3.7 V cell to the battery connector of the board. Check its polarity first: plus and minus are not in the same order on all batteries. The board charges it over USB.
@@ -200,6 +211,7 @@ To check it, hold up something with text and ask "What does this say, and is it 
 ### Server
 
 - The device asks the OTA address first. The answer contains the WebSocket address for the conversation, and the server then tells it where to send photos
+- The OTA answer also contains the address for reminders. `main/reminders` asks it every minute, and the message `reminder` starts the announcement. The message is described in `docs/reminders.md` of the server repository
 - Web addresses in the firmware besides the server: two search services that are off without a key (Tavily, Firecrawl), and a Feishu link that is only printed in an error message
 
 ### Known limits

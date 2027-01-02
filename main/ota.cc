@@ -255,6 +255,14 @@ NetworkResult<> Ota::CheckVersion() {
         ESP_LOGI(TAG, "No websocket section found!");
     }
 
+#if CONFIG_USE_REMINDERS
+    cJSON* reminders_url = cJSON_GetObjectItem(cJSON_GetObjectItem(root, "reminders"), "url");
+    if (cJSON_IsString(reminders_url) && reminders_url->valuestring[0] != '\0' &&
+        IsValidUrl(reminders_url->valuestring)) {
+        reminders_url_ = reminders_url->valuestring;
+    }
+#endif
+
     has_server_time_ = false;
     cJSON *server_time = cJSON_GetObjectItem(root, "server_time");
     if (cJSON_IsObject(server_time)) {

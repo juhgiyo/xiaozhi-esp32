@@ -49,3 +49,5 @@ One PR per task, against the `main` branch. Confirm that a task has landed befor
 - [ ] **13. Ask for reminders and start the conversation** (#30). Blocked by: juhgiyo/xiaozhi-esp32-server#43
   - The server stores chores, events, and alarms. The bear asks it every minute what comes next, and starts the conversation at that time. The whole plan is in `docs/reminders.md` of the server repository
   - Alarms also ring without the server, and never above the volume limit
+  - Only the bear and the cat have it, so other boards do not get larger
+  - Still to do: test it on the device, and try "Alarm off" as another built-in phrase

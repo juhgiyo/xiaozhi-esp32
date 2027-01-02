@@ -71,6 +71,10 @@ public:
     virtual void SendStopListening();
     virtual void SendAbortSpeaking(AbortReason reason);
     virtual void SendMcpMessage(const std::string& message);
+#if CONFIG_USE_REMINDERS
+    // A reminder is due, so the server announces it. stopped: the user already turned off the alarm
+    void SendReminder(bool new_conversation, bool stopped);
+#endif
 
 protected:
     std::function<void(const cJSON* root)> on_incoming_json_;

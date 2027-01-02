@@ -110,6 +110,14 @@ void Protocol::SendStopListening() {
     SendText(message);
 }
 
+#if CONFIG_USE_REMINDERS
+void Protocol::SendReminder(bool new_conversation, bool stopped) {
+    SendText("{\"session_id\":\"" + session_id_ + "\",\"type\":\"reminder\",\"new_conversation\":" +
+             (new_conversation ? "true" : "false") +
+             ",\"stopped\":" + (stopped ? "true" : "false") + "}");
+}
+#endif
+
 void Protocol::SendMcpMessage(const std::string& payload) {
     static constexpr const char kPrefix[] = "{\"session_id\":\"";
     static constexpr const char kMid[] = "\",\"type\":\"mcp\",\"payload\":";

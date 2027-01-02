@@ -41,6 +41,9 @@ public:
     const std::string& GetFirmwareUrl() const { return firmware_url_; }
     const std::string& GetActivationMessage() const { return activation_message_; }
     const std::string& GetActivationCode() const { return activation_code_; }
+#if CONFIG_USE_REMINDERS
+    const std::string& GetRemindersUrl() const { return reminders_url_; }
+#endif
     std::string GetCheckVersionUrl();
 
 private:
@@ -58,6 +61,9 @@ private:
     std::string firmware_url_;
     std::string activation_challenge_;
     std::string serial_number_;
+#if CONFIG_USE_REMINDERS
+    std::string reminders_url_;
+#endif
     int activation_timeout_ms_ = 30000;
 
     std::function<void(int progress, size_t speed)> upgrade_callback_;

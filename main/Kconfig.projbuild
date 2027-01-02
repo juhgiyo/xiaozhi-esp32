@@ -1196,6 +1196,15 @@ config MAX_OUTPUT_VOLUME
         means this limit. With an audio chip, 10 steps are 5 dB. Boards with their own audio
         codec class in main/boards do not apply this limit.
 
+config USE_REMINDERS
+    bool "Announce reminders of the server"
+    default n
+    depends on SPIRAM
+    help
+        Asks the server every minute for the next chore, event, or alarm, if the reply of the OTA
+        address contains an address for this. At that time, the device rings or chimes, and opens a
+        conversation in which the server speaks.
+
 config USE_BEAR_FACES
     bool "Show the animated bear faces"
     default n

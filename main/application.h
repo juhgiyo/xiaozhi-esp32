@@ -21,6 +21,9 @@
 #include "device_state.h"
 #include "device_state_machine.h"
 #include "notify/notify_player.h"
+#if CONFIG_USE_REMINDERS
+#include "reminders/reminders.h"
+#endif
 
 // Main event bits
 #define MAIN_EVENT_SCHEDULE             (1 << 0)
@@ -205,6 +208,21 @@ private:
     void StartNotification(std::string audio_url, std::vector<NotifySubtitle> subtitles);
     void StopNotification();
     void HandleNotificationFinished(uint32_t playback_id, bool success);
+
+#if CONFIG_USE_REMINDERS
+    std::unique_ptr<Reminders> reminders_;
+    int ring_rounds_ = 0;  // How often the ringing sound still plays. 0 means that no alarm rings
+    bool ring_offline_ = false;
+    int volume_before_ring_ = -1;   // Set while the alarm rings louder than the normal volume
+    int64_t alarm_stopped_ms_ = 0;  // The user stopped an alarm, and the server does not know yet
+    void HandleReminder(ReminderAction action);
+    void StartRinging(bool offline);
+    void ContinueRinging();
+    bool StopAlarm(bool tell_server);
+    bool HasStoppedAlarm() const;
+    void OpenReminderConversation(bool stopped, bool chime = false);
+    void ContinueReminderConversation(bool stopped, bool chime);
+#endif
 
     // Activation task (runs in background)
     void ActivationTask();

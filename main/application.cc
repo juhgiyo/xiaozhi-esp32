@@ -23,6 +23,17 @@
 
 #define TAG "Application"
 
+#if CONFIG_USE_REMINDERS
+// The sound takes 1.2 seconds
+constexpr int kRingRounds = 8;
+// Without the server nobody speaks after the sound, so it rings longer
+constexpr int kRingRoundsOffline = 25;
+// An alarm rings at least this loud. The volume limit also applies to it
+constexpr int kMinRingVolume = 70;
+// The server does not announce what is later than this
+constexpr int64_t kStoppedAlarmMs = 30 * 60 * 1000;
+#endif
+
 Application::Application() : notify_player_(audio_service_) {
     event_group_ = xEventGroupCreate();
 
@@ -370,7 +381,12 @@ void Application::HandleNetworkConnectedEvent() {
 void Application::HandleNetworkDisconnectedEvent() {
     // Close current conversation when network disconnected
     auto state = GetDeviceState();
-    if (state == kDeviceStateNotifying) {
+    bool stop_notification = state == kDeviceStateNotifying;
+#if CONFIG_USE_REMINDERS
+    // An alarm needs no network
+    stop_notification = stop_notification && ring_rounds_ == 0;
+#endif
+    if (stop_notification) {
         StopNotification();
     }
     if (state == kDeviceStateConnecting || state == kDeviceStateListening ||
@@ -406,6 +422,16 @@ void Application::HandleActivationDoneEvent() {
         display->ShowNotification(message.c_str());
         display->SetChatMessage("system", "");
     }
+
+#if CONFIG_USE_REMINDERS
+    if (reminders_ == nullptr && !ota_->GetRemindersUrl().empty()) {
+        reminders_ =
+            std::make_unique<Reminders>(ota_->GetRemindersUrl(), [this](ReminderAction action) {
+                Schedule([this, action]() { HandleReminder(action); });
+            });
+        reminders_->Start();
+    }
+#endif
 
     // Release OTA object after activation is complete
     ota_.reset();
@@ -900,6 +926,11 @@ void Application::StartListening() { xEventGroupSetBits(event_group_, MAIN_EVENT
 void Application::StopListening() { xEventGroupSetBits(event_group_, MAIN_EVENT_STOP_LISTENING); }
 
 void Application::HandleToggleChatEvent() {
+#if CONFIG_USE_REMINDERS
+    if (StopAlarm(true)) {
+        return;
+    }
+#endif
     auto state = GetDeviceState();
 
     if (state == kDeviceStateNotifying) {
@@ -965,6 +996,11 @@ void Application::ContinueOpenAudioChannel(ListeningMode mode) {
 }
 
 void Application::HandleStartListeningEvent() {
+#if CONFIG_USE_REMINDERS
+    if (StopAlarm(true)) {
+        return;
+    }
+#endif
     auto state = GetDeviceState();
 
     if (state == kDeviceStateNotifying) {
@@ -1000,6 +1036,11 @@ void Application::HandleStartListeningEvent() {
 }
 
 void Application::HandleStopListeningEvent() {
+#if CONFIG_USE_REMINDERS
+    if (StopAlarm(true)) {
+        return;
+    }
+#endif
     auto state = GetDeviceState();
 
     if (state == kDeviceStateNotifying) {
@@ -1029,6 +1070,9 @@ void Application::HandlePlaybackDrainedEvent() {
     }
     if (audio_service_.IsPlaybackIdle()) {
         notify_player_.OnPlaybackDrained();
+#if CONFIG_USE_REMINDERS
+        ContinueRinging();
+#endif
     }
     // Deferred listening start (auto mode): the playback queue has
     // drained, so it is now safe to enable voice processing.
@@ -1131,6 +1175,15 @@ void Application::HandleWakeWordDetectedEvent() {
     auto wake_word = audio_service_.GetLastWakeWord();
     ESP_LOGI(TAG, "Wake word detected: %s (state: %d)", wake_word.c_str(), (int)state);
 
+#if CONFIG_USE_REMINDERS
+    if (StopAlarm(wake_word == kStopPhrase)) {
+        if (wake_word == kStopPhrase) {
+            return;
+        }
+        state = GetDeviceState();
+    }
+#endif
+
     // While the device talks, the stop phrase interrupts it like a wake word (below)
     if (wake_word == kStopPhrase && state != kDeviceStateSpeaking) {
         if (state == kDeviceStateNotifying) {
@@ -1215,6 +1268,12 @@ void Application::ContinueWakeWordInvoke(const std::string& wake_word) {
         }
     }
 
+#if CONFIG_USE_REMINDERS
+    if (HasStoppedAlarm()) {
+        protocol_->SendReminder(false, true);
+        alarm_stopped_ms_ = 0;
+    }
+#endif
     ESP_LOGI(TAG, "Wake word detected: %s", wake_word.c_str());
 #if CONFIG_SEND_WAKE_WORD_DATA
     // Encode and send the wake word data to the server
@@ -1461,6 +1520,13 @@ void Application::StartNotification(std::string audio_url, std::vector<NotifySub
 
 void Application::StopNotification() {
     notify_player_.Stop();
+#if CONFIG_USE_REMINDERS
+    ring_rounds_ = 0;
+    if (volume_before_ring_ >= 0) {
+        Board::GetInstance().GetAudioCodec()->SetOutputVolume(volume_before_ring_);
+        volume_before_ring_ = -1;
+    }
+#endif
     audio_service_.ResetDecoder();
     auto& board = Board::GetInstance();
     board.GetDisplay()->SetChatMessage("assistant", "");
@@ -1478,6 +1544,118 @@ void Application::HandleNotificationFinished(uint32_t playback_id, bool success)
              success ? "completed" : "failed");
     StopNotification();
 }
+
+#if CONFIG_USE_REMINDERS
+void Application::HandleReminder(ReminderAction action) {
+    const auto state = GetDeviceState();
+    if (!protocol_) {
+        return;
+    }
+    if (state == kDeviceStateListening || state == kDeviceStateSpeaking) {
+        // The server waits for a pause
+        if (action != ReminderAction::kRingOffline) {
+            protocol_->SendReminder(false, false);
+        }
+        return;
+    }
+    if (state != kDeviceStateIdle) {
+        ESP_LOGW(TAG, "The device is busy, so the reminder has to wait");
+        return;
+    }
+    if (action == ReminderAction::kAnnounce) {
+        OpenReminderConversation(false, true);
+    } else if (action == ReminderAction::kRing && HasStoppedAlarm()) {
+        // The user stopped it while the server was off
+        OpenReminderConversation(true);
+    } else {
+        StartRinging(action == ReminderAction::kRingOffline);
+    }
+}
+
+void Application::StartRinging(bool offline) {
+    auto& board = Board::GetInstance();
+    board.SetPowerSaveLevel(PowerSaveLevel::PERFORMANCE);
+    if (!SetDeviceState(kDeviceStateNotifying)) {
+        return;
+    }
+    ESP_LOGI(TAG, "The alarm rings");
+    alarm_stopped_ms_ = 0;
+    ring_offline_ = offline;
+    ring_rounds_ = offline ? kRingRoundsOffline : kRingRounds;
+    auto codec = board.GetAudioCodec();
+    if (codec->output_volume() < kMinRingVolume) {
+        volume_before_ring_ = codec->output_volume();
+        codec->SetOutputVolume(kMinRingVolume);
+    }
+    audio_service_.ResetDecoder();
+    audio_service_.PlaySound(Reminders::RingSound());
+}
+
+void Application::ContinueRinging() {
+    if (ring_rounds_ == 0 || GetDeviceState() != kDeviceStateNotifying) {
+        return;
+    }
+    if (--ring_rounds_ > 0) {
+        audio_service_.PlaySound(Reminders::RingSound());
+        return;
+    }
+    const bool offline = ring_offline_;
+    StopNotification();
+    if (!offline) {
+        OpenReminderConversation(false);
+    }
+}
+
+// The user turns off a ringing alarm. Returns false if none rings
+bool Application::StopAlarm(bool tell_server) {
+    if (ring_rounds_ == 0) {
+        return false;
+    }
+    ESP_LOGI(TAG, "The user stopped the alarm");
+    const bool offline = ring_offline_;
+    StopNotification();
+    alarm_stopped_ms_ = esp_timer_get_time() / 1000;
+    if (tell_server && !offline) {
+        OpenReminderConversation(true);
+    }
+    return true;
+}
+
+bool Application::HasStoppedAlarm() const {
+    return alarm_stopped_ms_ > 0 &&
+           esp_timer_get_time() / 1000 - alarm_stopped_ms_ < kStoppedAlarmMs;
+}
+
+void Application::OpenReminderConversation(bool stopped, bool chime) {
+    if (!protocol_ || !SetDeviceState(kDeviceStateConnecting)) {
+        return;
+    }
+    // Schedule to let the state change be processed first (UI update)
+    Schedule([this, stopped, chime]() { ContinueReminderConversation(stopped, chime); });
+}
+
+void Application::ContinueReminderConversation(bool stopped, bool chime) {
+    if (GetDeviceState() != kDeviceStateConnecting) {
+        return;
+    }
+    Board::GetInstance().SetPowerSaveLevel(PowerSaveLevel::PERFORMANCE);
+    if (chime) {
+        // Plays while the device connects. The server needs about a second until it speaks
+        audio_service_.PlaySound(Reminders::ChimeSound());
+    }
+    const bool new_conversation = !protocol_->IsAudioChannelOpened();
+    if (new_conversation && !protocol_->OpenAudioChannel()) {
+        reminders_->OnConversationFailed();
+        SetDeviceState(kDeviceStateIdle);
+        return;
+    }
+    protocol_->SendReminder(new_conversation, stopped);
+    if (stopped) {
+        alarm_stopped_ms_ = 0;
+    }
+    SetListeningMode(GetDefaultListeningMode());
+}
+#endif
 
 void Application::Schedule(std::function<void()>&& callback) {
     {
@@ -1620,6 +1798,9 @@ void Application::WakeWordInvoke(const std::string& wake_word) {
     } else if (state == kDeviceStateNotifying) {
         Schedule([this, wake_word]() {
             if (GetDeviceState() == kDeviceStateNotifying) {
+#if CONFIG_USE_REMINDERS
+                StopAlarm(false);
+#endif
                 StopNotification();
                 BeginWakeWordInvoke(wake_word);
             }
